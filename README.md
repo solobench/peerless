@@ -1,74 +1,123 @@
-# Peerless
+<h1 align="center"><img src="docs/media/peerless-cover.png" width="100%" alt="Peerless: review what Git will commit. Works with Claude Code, Codex and Antigravity."></h1>
 
-**Did anyone review the code you're about to commit?**
+<p align="center">
+  <strong><a href="#install">Try&nbsp;the&nbsp;offline&nbsp;demo ↓</a></strong> &nbsp; · &nbsp;
+  <a href="#how-it-works">How&nbsp;it&nbsp;works</a> &nbsp; · &nbsp;
+  <a href="#live-workspace">Workspace</a> &nbsp; · &nbsp;
+  <a href="https://github.com/hcheckpoint007-coder/peerless/releases/tag/v6.0.0">Downloads</a>
+</p>
 
-Check your staged changes, ask another coding assistant for a second opinion, and pick up unfinished reviews where you left off.
+## Your tests passed. Did you stage the fix?
 
-![A staged bug is found, fixed, and shown as not reviewed again until both reviewers have seen the fix](docs/media/demo.gif)
+You staged a file, spotted a bug and fixed it. The tests pass in your editor. **Git still has the bug.**
 
-**[See the sample review](docs/walkthrough.md)** · **[Install Peerless](#install)**
+**Peerless runs your tests on the staged code.** Ask Claude Code, Codex or Gemini for a second opinion and Peerless remembers exactly which version each one saw.
 
-After `git add` you can keep editing. Your tests then run on the file on screen, but the commit takes the one you added. Peerless looks at the one in the commit.
+**Try it here.** An invitation expires at 10. At exactly 10, will the code you're about to commit let someone in?
+
+| Where you look | The rule |
+| --- | --- |
+| Your editor | `now < expiry` |
+| Staged for commit | `now <= expiry` |
+
+<details>
+<summary><strong>Reveal the answer and watch the demo</strong></summary>
+
+**Yes.** The staged rule accepts equality. The correction is still sitting in your editor. Here's what the same test reports on the two copies.
+
+```console
+PASSED  deadline  on the working files, 0.07 s
+FAILED  deadline  on the staged files, 0.07 s
+```
+
+Stage the intended fix and rerun the test. The test now passes, but the reviewers saw the previous version. Ask them to check the new one.
+
+![Offline demo. A staged test fails, the fix passes, and the review is renewed for the corrected version.](docs/media/demo.gif)
+
+The Git changes and test runs are real. The two reviewers in this demo are simulated. [Read the full transcript](docs/walkthrough.md)
+
+</details>
+
+## How it works
+
+Run a test locally, request a review, or do both. Peerless keeps the results tied to the files you staged in this folder.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/peerless-flow-dark.png">
+  <img src="docs/media/peerless-flow-light.png" width="100%" alt="Staged changes feed a local test and optional AI review. Fix failures, refresh old reviews and check that both apply to the current version before committing.">
+</picture>
+
+Three common outcomes are shown above. If a reviewer times out or a required check is missing, the result stays incomplete. [See every status and exit code](docs/guide.md#stop-an-unreviewed-commit)
+
+<details>
+<summary><strong>What happens when I edit a fix tomorrow?</strong></summary>
+
+In the [offline example](docs/walkthrough.md), B and C are consecutive versions of the staged files. Peerless can tell you why a passing test still leaves a review open.
 
 ```console
 $ peerless status
-OLD  Latest change needs review
-deadline passed on staged version C.
-Codex and Gemini saw version B.
-Changed since the last review:
-invites/expiry.py
-
-Next  peerless review
-      preview the new version, ask again
+  OLD  Latest change needs review
+  SIMULATED REVIEWERS, offline example
+  deadline passed on staged version C. Codex and Gemini saw version B.
 ```
 
-Peerless calls the versions it has seen A, B, C and so on. Here the reviewers saw B, and C is staged. This comes from the offline example, where the reviewers are simulated.
+Run `peerless review` for a fresh review. To revisit just the earlier findings, use `peerless recheck`. A focused recheck leaves the full review separate.
+
+</details>
 
 ## Install
 
-For macOS 15 or later on Apple silicon. No administrator rights. Local checks need nothing else. For reviews you also need an assistant, see below.
+**Try before installing.** The offline demo runs in a temporary project. No AI account, administrator access or assistant setup required.
+
+The main download targets **macOS 15+ on Apple silicon**. Peerless is not Apple-signed. Use the documented Terminal download and verify the checksum before extracting. [Intel Mac and Python options](docs/install.md#which-download)
+
+**1. Download and verify** in an empty directory.
 
 ```sh
-curl -fLO https://github.com/hcheckpoint007-coder/peerless/releases/download/v6.0.0/peerless-6.0.0-macos-arm64.tar.gz
-curl -fLO https://github.com/hcheckpoint007-coder/peerless/releases/download/v6.0.0/SHA256SUMS
-shasum -a 256 -c SHA256SUMS --ignore-missing
-tar -xzf peerless-6.0.0-macos-arm64.tar.gz
+base=https://github.com/hcheckpoint007-coder/peerless/releases/download/v6.0.0
+pkg=peerless-6.0.0-macos-arm64
+curl -fLO "$base/$pkg.tar.gz" &&
+curl -fLO "$base/SHA256SUMS" &&
+shasum -a 256 -c SHA256SUMS --ignore-missing &&
+tar -xzf "$pkg.tar.gz"
 ```
 
-Try it before you install anything. The example is offline and needs no account:
+**2. Run the offline demo** after the archive passes verification.
 
 ```sh
 ./peerless-6.0.0-macos-arm64/peerless demo
 ```
 
-Then install it and look at your own staged files. This is still local:
+**3. Keep it if it's useful.** This installs the command without changing assistant settings.
 
 ```sh
-./peerless-6.0.0-macos-arm64/install.sh
+./peerless-6.0.0-macos-arm64/install.sh --no-hosts
 ```
+
+From a Git project with staged changes, inspect the current version. This command doesn't run tests.
 
 ```sh
 ~/.peerless/bin/peerless status
 ```
 
-The installer adds Peerless to the assistants it finds and leaves the rest of their settings as they are. `install.sh --no-hosts` changes no assistant. [Other ways to install, Intel, each assistant, updating and removing](docs/install.md)
-
-## What you need, and what leaves your computer
-
-| | Account | What is sent |
-| --- | --- | --- |
-| `demo`, `status`, `check`, `test`, `findings` | none | nothing |
-| `review`, and everything else that asks an assistant | at least one of Codex, Claude Code or Antigravity (Google's app for Gemini). Its command line program has to be installed and signed in | excerpts of the files in that change, to the assistants you name |
-
-In a terminal you see the files, the size, who gets it and the number of calls first, and nothing goes out until you agree. In an assistant, asking for the review is that agreement. Likely secrets are removed first, and credential files are never read. That detection can miss things, and what a provider keeps is up to the provider. Reviews count against the plan you already have with that assistant. Peerless costs nothing and shows the size of each request, but not a price, because it does not know your plan. Peerless has no server and collects nothing. [Privacy in detail](docs/privacy.md)
+[Connect assistants](docs/install.md#what-the-installer-changes) · [Update or roll back](docs/install.md#update-and-go-back) · [Disconnect or remove](docs/install.md#remove)
 
 ## Use it from your assistant
 
-Say it in Claude Code, Codex or Antigravity:
+To connect the assistants the installer finds, run the included `install.sh` without `--no-hosts`. Restart the assistant and follow the [setup guide](docs/install.md). Each reviewer needs its own signed-in command-line tool.
 
 > Review only what I staged.
 
-This one is not simulated. Codex and Gemini gave this answer on the small sample project:
+| Your setup | What to try |
+| --- | --- |
+| No assistant | [Run your own test](docs/guide.md#test-what-is-staged) on a private copy of the staged files. |
+| One assistant | Ask for a fresh review. Peerless labels a new session of the same assistant. |
+| Multiple assistants | Ask Codex and Gemini to review the same change. [Turn a disagreement into a test](docs/guide.md#settle-a-disagreement). |
+
+<details>
+<summary><strong>Read a real Codex and Gemini review</strong> · sample project</summary>
+
+The published sample includes this result from real reviewers.
 
 ```console
 STOP  Changes requested
@@ -87,7 +136,17 @@ Next  Fix the failing check, stage the
       fix, then: peerless test
 ```
 
-Fix it, stage it, and ask *"Which of your findings still apply?"* Peerless keeps the answers with the version they were about. A fix is not "reviewed" because an older version was.
+After staging the fix, ask “Which of your findings still apply?” To try a real review on the example first, `peerless demo --with codex` previews what it would send. It uses your provider plan.
+
+</details>
+
+## Live workspace
+
+Run `peerless live` to see the exact line under review, each assistant's response and the checks still missing. Use `peerless replay` to revisit the decision locally.
+
+[![Peerless live workspace showing an invitation deadline change, two simulated reviewers and a failing check.](docs/media/page.png)](docs/guide.md#watch-and-replay)
+
+*Offline sample with simulated reviewers. [Explore the workspace](docs/guide.md#watch-and-replay)*
 
 ## When you want more
 
@@ -103,16 +162,16 @@ Fix it, stage it, and ask *"Which of your findings still apply?"* Peerless keeps
 
 ## When something simpler is enough
 
-If you want one opinion on one change, ask the assistant you have, or use its own review command. Peerless is worth keeping when you edit **after** the review, stage only part of your work, or move between assistants. Then the question is not "was this reviewed" but "was this version reviewed".
+For a quick look at your staged diff, use `git diff --cached`. Peerless helps when you want to **run checks against that diff**, know whether a review still applies, or hand work to another assistant.
 
-**Only one assistant?** Local checks work fully. A review then comes from a fresh session of the same assistant and is labelled that way. It is weaker than a second opinion from a different one.
+## What you need, and what leaves your computer
 
-**First real review?** `peerless demo --with codex` sends the small sample project instead of your code, after showing you what it sends.
+- **Local work.** The standard offline demo, status, tests and checks send nothing to an AI provider. Peerless has no account or telemetry.
+- **AI reviews.** Selected code excerpts go to the assistants you choose. In Terminal, you see the files, size, recipients and planned calls before agreeing. Asking inside an assistant authorizes that review.
+- **Cost and privacy.** Reviews use your provider plan. Pricing and retention depend on the provider. Filtering can miss sensitive content. [See exactly what gets sent](docs/privacy.md).
 
 ## Limits
 
-- A review can miss bugs. "Reviewed and checked" means the named reviewers saw this version and your own check passed. It does not mean the code is safe.
-- It covers staged changes in the folder you opened. Commit hooks, later edits and other folders can still change the commit.
-- The reviewers' isolation uses the macOS sandbox, so reviews and builds need a Mac. The download is not signed by Apple.
+A passing check only covers the tests you ran. AI reviewers can miss bugs. Peerless covers staged changes in the opened folder. Later edits, hooks and changes outside that folder can affect what lands. Reviews and builds need the macOS sandbox.
 
-[Questions and problems](SUPPORT.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
+[Get help](SUPPORT.md) · [Report a security issue privately](SECURITY.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
