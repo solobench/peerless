@@ -1,0 +1,13 @@
+{
+  "envelopes":{"local":[0,0,0],"extraction":[8000,500,2],"single":[3000,600,3],"dual":[4000,800,5],"critical":[8000,1200,7],"debate":[8000,1500,10]},
+  "rates":{
+    "codex":{"plan":"not known","speed":"Standard","retrieved":"2026-12-12","source":"https://learn.chatgpt.com/docs/pricing","unit":"published individual credits per million, estimate only","models":{"gpt-6.3-astra":[200,10,1000],"gpt-6.2-sol":[50,2.5,250],"gpt-6-luna":[2.5,0.25,12.5]}},
+    "claude":{"plan":"not known","speed":"Standard","retrieved":"2026-12-12","source":"https://code.claude.com/docs/en/costs","unit":"subscription allowance unknown","models":{}},
+    "antigravity":{"plan":"not known","speed":"Standard","retrieved":"2026-12-12","source":"https://antigravity.google/docs/models/","unit":"subscription allowance unknown","models":{}}
+  },
+  "limits":{
+    "codex":{"job":[10,200000,null],"day":[100,2000000,null]},
+    "claude":{"job":[10,200000,null],"day":[100,2000000,null]},
+    "antigravity":{"job":[10,200000,null],"day":[100,2000000,null]}
+  }
+}

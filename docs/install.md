@@ -1,0 +1,76 @@
+# Install, connect, update, remove
+
+## Which download
+
+| Computer | File | Tested |
+| --- | --- | --- |
+| Mac, Apple silicon | `peerless-6.0.0-macos-arm64.tar.gz` | installed, used with real reviews |
+| Mac, Intel | `peerless-6.0.0-macos-x86_64.tar.gz` | installed and used offline on an Intel Mac. Real reviews were not tried there |
+| Python 3.11 or later | `peerless_mcp-6.0.0-py3-none-any.whl` | for people who manage their own Python |
+
+The first two contain everything they need. Download them with `curl` as shown in the [README](../README.md#install). macOS marks files that come through a browser and blocks programs without an Apple signature, and Peerless has none. The start scripts recognise such a copy and tell you, before anything runs.
+
+With your own Python and [uv](https://docs.astral.sh/uv/):
+
+```sh
+uv tool install ./peerless_mcp-6.0.0-py3-none-any.whl
+```
+
+Use the file from the release page. Peerless is not on the Python package index. The package called `peerless` there is a different project.
+
+## What the installer changes
+
+It copies the program to `~/.peerless`, adds the short command `~/.local/bin/peerless` if nothing is there, and connects each assistant it finds. It lists every file it changed. Entries of other tools stay as they are.
+
+| Assistant | After installing | First thing to say |
+| --- | --- | --- |
+| Claude Code | restart it, then `/mcp` shows `peerless` | "Review only what I staged." |
+| Codex | restart it. Approve the Peerless tools when asked | "Review only what I staged." |
+| Antigravity | restart it | "Review only what I staged." |
+
+Antigravity is Google's app for Gemini. Its command line program is called `agy`, the others are `codex` and `claude`. These programs must be signed in themselves. A signed-in desktop app is not enough. `peerless setup` shows what is ready and the next step for each one that is not. `peerless setup --probe codex` asks that program whether it is signed in, which may contact its provider. It makes no model call.
+
+To see a real answer before any of your own code is involved, send the small example:
+
+```sh
+peerless demo --with codex
+```
+
+It shows what would be sent, waits for your yes, and deletes the example afterwards. It uses your plan like any other review.
+
+## Next to what you already use
+
+You do not have to remove anything to try Peerless.
+
+| What you do today | With Peerless |
+| --- | --- |
+| Ask your assistant to review the diff | "Review only what I staged." It also remembers which version that was about |
+| Paste the diff into a second assistant | `peerless review --with codex`, with a preview first |
+| Wonder whether the comments still apply after a fix | `peerless findings`, then `peerless recheck` |
+| Copy a summary into another chat | `peerless handoff --to codex`, then "Continue the Peerless task" there |
+
+To try only the command and change no assistant: `install.sh --no-hosts`.
+
+## Update and go back
+
+Run the installer of the new version. The version before stays on disk.
+
+```sh
+peerless rollback
+```
+
+Version 5.3.0 does not have the stricter folder rules of 6.0.0. Rollback says so.
+
+## Remove
+
+```sh
+peerless uninstall
+```
+
+This disconnects the assistants and puts their settings back. The program and your records stay until you say otherwise:
+
+```sh
+peerless uninstall --delete-data
+```
+
+It lists what it would delete and stops. Add `--yes` to do it. Your projects are never touched.

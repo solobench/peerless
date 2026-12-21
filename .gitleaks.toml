@@ -1,0 +1,8 @@
+# Extends the default rules. The only allow-listed value is the fake key used by
+# the redaction tests in tests/test_bridge.py; it is not a real credential.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic test secrets"
+regexes = ['''sk-proj-test0123456789''']

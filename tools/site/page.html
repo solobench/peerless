@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light">
+<title>Peerless. What will Git commit?</title><meta name="description" content="Peerless checks the exact version Git will commit and asks another coding assistant about it. On your computer, with the accounts you already have.">
+<link rel="icon" href="example/icon.svg"><link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header><a class="brand" href="#main"><img src="example/icon.svg" alt="" width="26" height="26">Peerless</a><nav aria-label="Sections"><a href="#steps">How it works</a><a href="#sent">What is sent</a><a href="#install">Install</a></nav></header>
+<main id="main">
+<section class="hero">
+<h1>Your working copy passes. What will Git commit?</h1>
+<p class="lead">You fixed the line on screen. The older one is still staged. Peerless checks exactly the version Git will commit, and has another coding assistant look at it.</p>
+<p class="actions"><a class="button primary" href="example/">Try the example in this page</a><a class="button" href="#install">{{availability}}</a></p>
+<p class="fine">The example needs no account and sends nothing. Its reviewers are simulated.</p>
+<div class="copies">
+<figure><figcaption><b>Staged</b><span>what Git will commit</span><strong class="bad">Check fails</strong></figcaption><pre><code><span class="minus">-    {{good}}</span>
+<span class="plus">+    {{bad}}</span></code></pre><p>{{equal_bad}}</p></figure>
+<figure><figcaption><b>Working copy</b><span>what you have on screen</span><strong class="good">Check passes</strong></figcaption><pre><code><span>     {{good}}</span>
+<span>&nbsp;</span></code></pre><p>{{equal_good}}</p></figure>
+</div>
+<ul class="three" aria-label="Works with"><li><img src="example/claude.svg" alt="" width="22" height="22">Claude Code</li><li><img src="example/codex.svg" alt="" width="22" height="22">Codex</li><li><img src="example/gemini.svg" alt="" width="22" height="22">Gemini, in Antigravity</li></ul>
+</section>
+
+<section id="steps" aria-labelledby="stepstitle">
+<h2 id="stepstitle">One wrong line, three steps</h2>
+<p>From a real run of the offline example. Choose a step, or open the <a href="#transcript">whole transcript</a>.</p>
+<fieldset class="steps"><legend class="skip">Step</legend>
+<input type="radio" name="step" id="s1" checked><label for="s1"><i>1</i>Find the line</label>
+<input type="radio" name="step" id="s2"><label for="s2"><i>2</i>Show that it breaks</label>
+<input type="radio" name="step" id="s3"><label for="s3"><i>3</i>Check the exact fix</label>
+<div class="panel" id="p1"><h3>Two assistants read the staged lines, each alone</h3><blockquote>{{finding}}</blockquote><p>Neither sees the other's answer first. In this example one of them misses it.</p><p><a href="example/#changes">See the line in the example</a></p></div>
+<div class="panel" id="p2"><h3>One input settles it</h3><pre><code>{{counterexample}}</code></pre><p>Your own check runs on a private copy of the staged files, without network. It counts more than another opinion.</p><p><a href="example/#evidence">See how the evidence connects</a></p></div>
+<div class="panel" id="p3"><h3>A fix is a new version, so the old answers stop counting</h3><pre><code>{{stale}}</code></pre><p>Ask again, and only the missing answers are collected. The receipt names the version it is about.</p><p><a href="example/#receipt">See the receipt in the example</a></p></div>
+</fieldset>
+</section>
+
+<section id="sent" aria-labelledby="senttitle">
+<h2 id="senttitle">What leaves your computer</h2>
+<p>Nothing, until you have seen a preview and said yes.</p>
+<table><thead><tr><th scope="col">Sent after your yes</th><th scope="col">Not sent</th></tr></thead><tbody>
+<tr><td>The changed lines and the lines they depend on</td><td>Other folders, and files you exclude</td></tr>
+<tr><td>Your question, and what is already open</td><td>Private notes and chats</td></tr>
+<tr><td>File paths inside the opened folder</td><td>Lines that look like passwords or keys</td></tr>
+</tbody></table>
+<p>The reviewers get excerpts only. They cannot open files, run commands or see each other's first answer. Filters can miss things, so look at the preview. What OpenAI, Anthropic or Google keep is decided by your agreement with them.</p>
+</section>
+
+<section id="install" aria-labelledby="installtitle">
+<h2 id="installtitle">Install</h2>
+<p class="{{state}}">{{status}}</p>
+<div class="downloads">{{downloads}}</div>
+<h3>On a Mac</h3>
+<pre><code>{{install}}</code></pre>
+<h3>Remove it</h3>
+<pre><code>peerless uninstall
+peerless uninstall --delete-data</code></pre>
+<p>The first line disconnects the assistants and puts their settings back. The second also deletes the program and your records.</p>
+<h3>What it is not</h3>
+<p>Peerless does not find every bug and does not certify code. It shows who looked at which version, what your checks said, and what is still open. It is an independent project, not made or endorsed by OpenAI, Anthropic or Google.</p>
+</section>
+
+<section aria-labelledby="transcript"><h2 id="transcript">Transcript</h2><details><summary>The whole offline run, as it was printed</summary><pre tabindex="0"><code>{{transcript}}</code></pre></details></section>
+</main>
+<footer><p>Peerless {{version}}. MIT licence. Names and marks of other products belong to their owners.</p></footer>
+</body>
+</html>

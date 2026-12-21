@@ -1,0 +1,30 @@
+{
+ "commit messages cross the boundary": [
+  [
+   "%x1e%x1f%cs%x1f%x1f%(trailers:key=Co-Authored-By,valueonly,separator=%x2c)' if prefix",
+   "%x1e%x1f%cs%x1f%s%x1f%(trailers:key=Co-Authored-By,valueonly,separator=%x2c)' if prefix"
+  ],
+  [
+   "confined=not prefix and all(eligible(f,c,True) for f in touched)",
+   "confined=all(eligible(f,c,True) for f in touched)"
+  ]
+ ],
+ "size limit counts characters": [
+  [
+   "    while len(pack(facts).encode())>limit:",
+   "    while len(pack(facts))>limit:"
+  ]
+ ],
+ "reviewer choice uses other folders": [
+  [
+   "WHERE project=? AND phase IN ('partial','complete','blocked') ORDER BY updated DESC LIMIT 120\",(project,))",
+   "WHERE phase IN ('partial','complete','blocked') ORDER BY updated DESC LIMIT 120\")"
+  ]
+ ],
+ "blind review gets earlier results": [
+  [
+   "        elif not j['recheck'] and j.get('memory')!='none':",
+   "        elif not j['recheck']:"
+  ]
+ ]
+}

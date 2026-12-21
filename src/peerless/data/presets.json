@@ -1,0 +1,5 @@
+{
+  "ceiling":"xhigh",
+  "targets":{"quick":"medium","standard":"medium","deep":"high","council":"high"},
+  "codex_fallback":null
+}

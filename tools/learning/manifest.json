@@ -1,0 +1,53 @@
+{
+ "note": "Frozen before the learner was written. Authored by the same assistant, so this is an open regression suite, not a blind test.",
+ "cases": [
+  "incident-offer",
+  "incident-parcel",
+  "transfer-refund-js",
+  "transfer-retry-go",
+  "counter-quota-yaml",
+  "counter-timeout-toml",
+  "counter-unlinked",
+  "control-small",
+  "control-prose-question",
+  "restricted-test",
+  "missing-contract",
+  "oversize-table"
+ ],
+ "splits": {
+  "incident-offer": "incident",
+  "incident-parcel": "incident",
+  "transfer-refund-js": "transfer",
+  "transfer-retry-go": "transfer",
+  "counter-quota-yaml": "counter",
+  "counter-timeout-toml": "counter",
+  "counter-unlinked": "counter",
+  "control-small": "control",
+  "control-prose-question": "control",
+  "restricted-test": "restricted",
+  "missing-contract": "missing",
+  "oversize-table": "oversize"
+ },
+ "families": {
+  "incident-offer": "python-offer",
+  "incident-parcel": "python-parcel",
+  "transfer-refund-js": "js-refund",
+  "transfer-retry-go": "go-retry",
+  "counter-quota-yaml": "yaml-setting",
+  "counter-timeout-toml": "toml-setting",
+  "counter-unlinked": "unlinked-setting",
+  "control-small": "python-small",
+  "control-prose-question": "prose",
+  "restricted-test": "python-restricted",
+  "missing-contract": "python-missing",
+  "oversize-table": "python-oversize"
+ },
+ "feedback_case": "incident-offer",
+ "minimum_transfer_families": 2,
+ "rules": "Main metric: covered requirements / all mandatory requirements, where covered means every requested reviewer received\nevery needed line inside the unchanged byte and call limits. Restricted, missing and omitted are reported separately and stay\nin the denominator. Final policy = arm after_harm. Minimum worthwhile gain: at least 2 unseen families won and none lost.\nDeterministic, so one trial per arm and case; a changed input needs a new run. Keep the incumbent on ties.\nDEMONSTRATED ON SPECIFIED CASES: final policy wins both transfer families, loses nothing anywhere, control arms equal the\nincumbent exactly, and retraction restores the incumbent exactly. SCOPED SOFTWARE FIX: the same gain appears without feedback.\nREJECTED: any hard failure, or the final policy loses a requirement the incumbent covered. INCONCLUSIVE: otherwise.",
+ "frozen": {
+  "cases.py": "5fb0057639ba3b9f95fa08f17c3d4920ca6679d20c92ddba954c5977ea63b205",
+  "truth.py": "6e99e2c95ecc07048cde3de797e10a37b2a107f7cf3209b3329258d46919d095",
+  "grade.py": "241df83e2bca29550eec05bbdc4aaace74a9f95697ee3b0ffd7044110be4cc94"
+ }
+}

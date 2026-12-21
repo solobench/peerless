@@ -1,0 +1,129 @@
+"""Plain terminal output. Decision first, then the exact gap, then one next step. No color is ever needed to read it."""
+import os, shutil, sys, textwrap, time
+from .decision import name, join
+from .progress import WORDS, line as line_of
+
+MARK = dict(verified='OK', changes_requested='STOP', stale='OLD', incomplete='OPEN', waived='WAIVED', unavailable='ERROR', nothing_staged='--')
+TONE = dict(verified='32', changes_requested='31', stale='33', incomplete='33', waived='35', unavailable='31', nothing_staged='2')
+
+
+def color(stream=None):
+    s = stream or sys.stdout
+    return s.isatty() and not os.environ.get('NO_COLOR') and os.environ.get('TERM') != 'dumb'
+
+
+def width(): return max(40, min(100, shutil.get_terminal_size((80, 24)).columns))
+
+
+def paint(text, code, on): return f'\033[{code}m{text}\033[0m' if on else text
+
+
+def wrap(text, indent='', w=None, first=None):
+    return textwrap.fill(str(text), w or width(), initial_indent=indent if first is None else first, subsequent_indent=indent, break_long_words=False, break_on_hyphens=False)
+
+
+def ago(t):
+    if not t: return 'never'
+    s = max(0, int(time.time() - t))
+    return 'just now' if s < 60 else f'{s // 60} min ago' if s < 3600 else f'{s // 3600} h ago' if s < 172800 else f'{s // 86400} days ago'
+
+
+def sentence(d):
+    """What was seen where, in one or two sentences."""
+    parts = []; side = {'staged': 'staged', 'working': 'working', 'commit': 'committed'}.get(d['scope'], 'proposed')
+    for c in d['checks'][:3]:
+        if c['state'] in ('passed', 'failed', 'flaky'): parts.append(f"{c['name']} {'is flaky' if c['state'] == 'flaky' else c['state']} on {side} version {d['version']}.")
+        elif c.get('last'): parts.append(f"{c['name']} {c['last']} on {'the working files' if c.get('on') == 'working' and side != 'working' else 'version ' + str(c.get('version'))}, not on this version.")
+    by = {}
+    for r in d['reviewers']:
+        if r.get('version'): by.setdefault(r['version'], []).append(name(r['reviewer']))
+    for v, who in by.items(): parts.append(f"{join(who)} saw version {v}.")
+    absent = [name(r['reviewer']) for r in d['reviewers'] if not r.get('version')]
+    if absent: parts.append(f"No answer from {join(absent)}.")
+    return ' '.join(parts)
+
+
+def next_step(d):
+    codes = {r['code'] for r in d['reasons']}; out = d['decision']; s = '' if d['scope'] == 'staged' else ' --scope ' + d['scope']
+    if out == 'unavailable': return 'Open a folder inside a Git repository, or use: peerless ask "your question"'
+    if out == 'nothing_staged': return f'git add <files>, or look at the {d["unstaged"]} unstaged files: peerless status --scope working' if d.get('unstaged') else 'git add <files>, then: peerless status'
+    if 'waiting' in codes: return 'peerless live     watch the answers arrive'
+    if 'check_failed' in codes: return 'Fix the failing check, stage the fix, then: peerless test' + s
+    if (d.get('progress') or {}).get('stop'): return d['progress']['stop']['next']
+    if 'finding_open' in codes: return 'Fix or reject the finding. To see the evidence: peerless findings'
+    if 'never_reviewed' in codes: return f'peerless review{s}     shows what would be sent before anything is sent'
+    if codes & {'reviewed_older_version', 'reviewer_missing', 'partial_evidence'}: return f'peerless review{s}     preview the new version and ask again'
+    if 'recheck_pending' in codes: return f'peerless recheck{s}     ask one reviewer whether the earlier issue is gone'
+    if 'check_missing' in codes: return 'peerless test' + s
+    if out == 'verified': return 'git commit     this version was reviewed. A later edit, hook or other folder is not covered'
+    return 'peerless status --json     all reasons'
+
+
+def standing(d, on=None, w=None, sent=()):
+    on = color() if on is None else on; w = w or width(); out = []
+    out.append(paint(f"{MARK[d['decision']]}  {d['headline']}", '1;' + TONE[d['decision']], on))
+    if d.get('simulated'): out.append(paint('SIMULATED REVIEWERS, offline example', '1;35', on))
+    line = sentence(d)
+    if line: out.append(wrap(line, w=w))
+    if d.get('waiver'): out.append(wrap(f"Waived by you: {d['waiver']['reason']}. Without the waiver: {d['underlying'].replace('_', ' ')}.", w=w))
+    if d.get('working_differs') and d['decision'] != 'nothing_staged':
+        n = [x['path'] for x in d['working_differs']]; out.append(wrap(f"Staged and working files differ: {', '.join(n[:3])}{' and more' if len(n) > 3 else ''}. This is about what is staged.", w=w))
+    if d['changed']: out.append(wrap(f"Changed since the last review: {', '.join(d['changed'][:4])}" + (f" and {len(d['changed']) - 4} more" if len(d['changed']) > 4 else ''), w=w))
+    p = d.get('progress')
+    if p and line_of(p): out.append(wrap(line_of(p), w=w))
+    if p and p['stop']: out.append(wrap(p['stop']['text'], w=w))
+    shown = [r for r in d['reasons'] if not r.get('informational')]
+    if shown:
+        out.append('')
+        for r in shown[:6]: out.append(wrap(r['text'], '    ', w, '  - '))
+        if len(shown) > 6: out.append(f'    and {len(shown) - 6} more, see peerless status --json')
+    for r in d['reasons']:
+        if r.get('informational'): out.append(wrap(r['text'], '    ', w, '  . '))
+    out += ['', paint('Next  ', '1', on) + wrap(next_step(d), '      ', w, '').lstrip()]
+    n = len(d.get('changes', [])); what = {'staged': 'staged changes in this folder', 'working': 'working files in this folder', 'commit': 'committed content of this folder'}.get(d['scope'], d['scope'])
+    out.append(paint(wrap(f"Scope: {what}, {n} file{'s' if n != 1 else ''}, seen {time.strftime('%H:%M:%S', time.localtime(d['observed'])) if d.get('observed') else 'never'}. " + (f"Excerpts were sent to {join(name(p) for p in sent)}." if sent else 'Local check, nothing was sent.'), w=w), '2', on))
+    return '\n'.join(out)
+
+
+def findings(d, on=None, w=None):
+    on = color() if on is None else on; w = w or width(); out = []
+    if not d['findings']: return 'No findings were reported for this task.'
+    rows = (d.get('progress') or {}).get('rounds') or []; last = {i: w_ for k, w_ in WORDS.items() for i in (rows[-1][k] if len(rows) > 1 else [])}
+    for k in d['findings']:
+        out.append(paint(f"{k['id']}  {k['severity']}", '1', on) + f"  {k['path']}:{k['line']}")
+        out.append(wrap(k['issue'], '    ', w))
+        out.append(wrap(f"Reported by {join(name(p) for p in k['by'])} on version {d['versions'].get(k['first'], '?')}.", '    ', w))
+        out.append(wrap(f"Still happens?    {k['reproduces']}", '    ', w)); out.append(wrap(f"Independent view  {k['state']}", '    ', w))
+        if k['id'] in last: out.append(wrap(f"Last round        {last[k['id']]}", '    ', w))
+        if k.get('decided'): out.append(wrap(f"Your decision     {k['decided']['decision'].replace('_', ' ')}: {k['decided']['reason']}", '    ', w))
+        if k.get('test'): out.append(wrap(f"Smallest check    {k['test']}", '    ', w))
+        if k.get('possibly_same_as'): out.append(wrap(f"May be the same as {', '.join(k['possibly_same_as'])}. Use: peerless decide {k['id']} same-as ID", '    ', w))
+        out.append('')
+    out.append('Next  peerless recheck ID, or: peerless decide ID reject --reason "why"'); return '\n'.join(out)
+
+
+def check(r, on=None):
+    on = color() if on is None else on
+    good = r['outcome'] == 'passed'
+    head = paint({'passed': 'PASSED', 'failed': 'FAILED', 'error': 'DID NOT RUN' if 'never ran' in r['why'] or 'not found' in r['why'] else 'STOPPED'}[r['outcome']], '1;32' if good else '1;31', on)
+    where = {'staged': 'the staged files', 'working': 'the working files', 'commit': 'the committed files'}.get(r['target'], r['target'])
+    out = [f"{head}  {r['name']}  on {where}, {r['seconds']} s"]
+    if r['why']: out.append(wrap(r['why'], '  '))
+    if r['mixed']: out.append(wrap('These were copied from your working folder, so this run does not prove the staged version alone: ' + ', '.join(r['mixed']), '  '))
+    if not good and r['tail']: out += ['  ' + l for l in r['tail'].splitlines()[-12:]]
+    out.append(paint(f"  {r['isolation']}. Your own files were not touched.", '2', on)); return '\n'.join(out)
+
+
+def preview(p, on=None, w=None):
+    on = color() if on is None else on; w = w or width()
+    out = [paint('Nothing has been sent yet', '1', on), wrap(f"Scope: {p['scope_text']}", w=w)]
+    for x in p['files'][:12]: out.append(f"  {x['change']:9} {x['path']}" + (f"  ({x['lines']} changed lines)" if x.get('lines') else ''))
+    if len(p['files']) > 12: out.append(f"  and {len(p['files']) - 12} more")
+    for o in p['omitted'][:6]: out.append(wrap(f"not sent: {o.get('path') or str(o.get('count')) + ' files'}, {o['reason']}", '    ', w, '  '))
+    out.append('')
+    for r in p['reviewers']: out.append(f"  {name(r['reviewer']):7} {r['model'] or 'model unknown'}" + (f"  {r['problem']}" if r.get('problem') else f"  about {r['tokens']:,} tokens of input"))
+    if any(r.get('solo') for r in p['reviewers']): out.append(wrap('This is the only assistant here, so a fresh session of it reviews, without your chat. A different assistant would be a stronger second opinion.', '  ', w, '  '))
+    out.append(wrap(f"Goes to: {join(p['destinations'])}. Planned calls: {p['calls']}, at most {p['limit']}. Cost: {p['cost']}", w=w))
+    out.append(wrap(f"Protection: {p['protection']}", w=w))
+    if p.get('open_issues'): out.append(wrap(f"Also asks whether these are fixed: {', '.join(p['open_issues'])}", w=w))
+    out += ['', paint('Next  ', '1', on) + p['confirm']]; return '\n'.join(out)

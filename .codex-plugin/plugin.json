@@ -1,0 +1,10 @@
+{
+  "name": "peerless",
+  "version": "6.0.0",
+  "description": "Know whether the exact version you are about to commit was reviewed. Ask Codex or Gemini for a second opinion, let them build in a private copy, and pick up unfinished work in another assistant.",
+  "author": { "name": "The Peerless authors", "url": "https://github.com/hcheckpoint007-coder/peerless" },
+  "homepage": "https://github.com/hcheckpoint007-coder/peerless",
+  "repository": "https://github.com/hcheckpoint007-coder/peerless",
+  "license": "MIT",
+  "keywords": ["code-review", "git", "staged-changes", "second-opinion", "codex", "gemini", "antigravity", "mcp"]
+}

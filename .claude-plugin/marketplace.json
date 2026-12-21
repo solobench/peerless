@@ -1,0 +1,6 @@
+{
+  "name": "peerless",
+  "owner": { "name": "The Peerless authors" },
+  "description": "Peerless for Claude Code. The plugin adds a skill. The program itself is installed separately.",
+  "plugins": [ { "name": "peerless", "source": "./", "description": "Review exactly what you staged with a second assistant" } ]
+}

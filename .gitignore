@@ -1,0 +1,27 @@
+# Python / build
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Never commit local state, logs or credentials
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.log
+logs/
+.env
+.env.*
+*.pem
+*.key
+auth.json
+credentials*.json
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

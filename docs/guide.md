@@ -1,0 +1,119 @@
+# Guide
+
+A few words used here. **Version**: exactly the staged content, named A, B, C in the order Peerless saw it. **Finding**: one reported problem, with an ID such as `F-c90b3c`. **Check**: a command of yours, such as your tests. **Working files**: what is on screen, staged or not.
+
+Every command works in a terminal. In Claude Code, Codex and Antigravity you can say the same in plain words. Add `--json` for scripts.
+
+## Stop an unreviewed commit
+
+```sh
+peerless check
+```
+
+It is local, quick and changes nothing. The exit code says why:
+
+| Code | Meaning |
+| --- | --- |
+| 0 | this exact version was reviewed, and every required check passed |
+| 3 | an older version was reviewed |
+| 4 | not finished: an answer, a recheck or a test is missing |
+| 5 | changes were requested, or a check fails |
+| 6 | you accepted this version yourself with `peerless waive --reason "..."` |
+| 8 | nothing is staged |
+
+To use it in a Git hook, put `peerless check || exit 1` into your own `.git/hooks/pre-commit`. Peerless never adds a hook for you.
+
+## Test what is staged
+
+```sh
+peerless test "python -m pytest -q" --save unit
+```
+
+The command runs on a private copy of the staged files, without network. `--save` makes it a required check of this folder. `--scope working` runs it on the files on screen. The two results are kept apart.
+
+## Review, then keep going
+
+```sh
+peerless review --with codex,gemini
+peerless findings
+peerless recheck
+```
+
+`review` shows the files, size, destination and number of calls first. After a fix, `findings` answers three separate questions for each issue: does it still happen, did someone independent confirm the fix, and is the review complete. `recheck` asks about the earlier issues only, and says that this is not a full review.
+
+From the second round on you see what changed: new, still there, came back, closed, or not looked at. When another round would only repeat the last one, Peerless says so and suggests a test instead. `--anyway` asks regardless.
+
+## Settle a disagreement
+
+```sh
+peerless settle F-c90b3c "python check_deadline.py"
+```
+
+The check runs on the version with the issue and on yours. It only counts when it fails on one and passes on the other. If no test can decide, `peerless challenge F-c90b3c` has someone check the claim who did not make it.
+
+## Let another assistant build
+
+```sh
+peerless build start --task "Refuse invitations exactly at the deadline" --builder codex --files invites --check unit
+peerless build check B-0db70206
+peerless build inspect B-0db70206 --with gemini
+peerless build diff B-0db70206
+peerless build apply B-0db70206
+```
+
+The builder works on a private copy and may change only the files you named. Whoever built it cannot inspect it. Large builds can take longer than the standard three minutes: `peerless setup --wait 600`. `apply` writes the files, refuses if yours changed in the meantime, and stages nothing. `peerless build undo B-0db70206` takes it back.
+
+For larger work, write the plan first: `peerless plan new --title "..." --goal "..."`, then `peerless plan review` and `peerless plan approve`. Approval counts for that exact text. One changed character withdraws it. `peerless plan review --about "..."` adds your own question, or your answer to an earlier objection. Research is done by you or your assistant. The plan lists the sources.
+
+## Continue in another assistant
+
+```sh
+peerless handoff --to codex
+```
+
+Then say "Continue the Peerless task in this folder" in Codex. It receives the open findings, the versions and the next step. It does not receive your chat or your private notes. One assistant coordinates at a time.
+
+## Watch and replay
+
+```sh
+peerless live
+peerless replay
+```
+
+`live` opens a page on this computer only. It shows who saw which version, the lines, the open issues, your checks and what is still missing. `live --text` prints the same in the terminal.
+
+![The local page: a staged line, the finding about it, and what is still missing](media/page.png)
+
+*The offline example. The reviewers in it are simulated.*
+
+From the page you can also ask for a review, run your checks, plan, build, hand over and more. Each of these first shows what would be sent, written or run. One preview allows one action, for 60 seconds, and only while your files and the task stay as they were.
+
+| In the page | What it does |
+| --- | --- |
+| Choose a finding | Keeps the line in place and shows who said what about which version, and which test would settle it |
+| Replay, then *Inspect* | Shows what was known at that moment next to what is known now. It is read only |
+| Evidence, *What does it affect?* | Names what expires if a file changes. If a connection is not certain, the list gets longer, not shorter |
+| Builds, *Side by side* | The same file of two builds, scrolled together, with the lines they share |
+| *Ask about this change* | One answer, or two that do not see each other. It never counts as a review |
+
+`Cmd K` or `Ctrl K` lists every action. `replay` plays back what was recorded and calls nobody.
+
+To see every screen with invented people and answers, open *Guide*, then *Watch the scripted example*.
+
+## Compare solutions
+
+```sh
+peerless branch other-fix --patch other-fix.diff
+peerless compare B-0db70206 B-71c2aa90 --check unit
+```
+
+`branch` prints the ID of the new copy. Each alternative is a private copy with one change. The same checks run on the unchanged version and on each alternative, so a check that passes everywhere is visible as such.
+
+## Take the result with you
+
+```sh
+peerless receipt export --out receipt.json
+peerless receipt verify receipt.json --commit HEAD
+```
+
+The receipt contains no code. Verification says whether a commit holds the reviewed version. An imported receipt from someone else is shown as advice, never as your approval.

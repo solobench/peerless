@@ -1,0 +1,7 @@
+{
+  "_comment": "Model tiers per assistant. Override any value in ~/.peerless/models.json (same shape, only the keys you change) when a provider renames its models.",
+  "codex": {"reading": "gpt-6-luna", "bounded": "gpt-6.2-sol", "complex": "gpt-6.3-astra"},
+  "claude": {"reading": "haiku", "bounded": "sonnet", "complex": "opus", "math": "fable"},
+  "antigravity": {"prefix": "gemini-4", "reading": "hydrogen", "bounded": "neon", "complex": "neon"},
+  "config_defaults": {"codex": "gpt-6.3-astra", "claude": "claude-opus-5-5", "antigravity": "gemini-4-neon-high"}
+}

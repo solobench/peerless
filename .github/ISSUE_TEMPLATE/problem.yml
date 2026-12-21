@@ -1,0 +1,18 @@
+name: Something does not work
+description: A command, an assistant or the installer behaves differently than described
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out private code, prompts, logs, databases and account details. Security problems belong in the Security tab.
+  - type: textarea
+    id: happened
+    attributes: { label: What did you do, what happened, and what did you expect?, description: A small made-up example is best. }
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes: { label: Output of "peerless support", description: It contains no code, names or paths. Read it before you paste it., render: text }
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before sending
+      options: [{ label: I read this report and it contains nothing private., required: true }]

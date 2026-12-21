@@ -1,0 +1,11 @@
+{
+ "host":"codex","mode":"deep",
+ "question":"Should a quote exactly five seconds old be eligible? Review the implementation without edits.",
+ "required":["rule","function"],
+ "evidence":{
+ "rule":{"ref":"requirements.md:3","text":"A quote must be strictly younger than five seconds."},
+ "function":{"ref":"quotes.py:8","text":"return age_seconds <= 5"},
+ "tests":{"ref":"test_quotes.py:5","text":"assert eligible(4.9) and not eligible(5.1)"},
+ "clock":{"ref":"clock.py:4","text":"age_seconds = (now_ns - event_ns) / 1e9"},
+ "other":{"ref":"layout.css:1","text":"body { color: navy; }"}
+ }}

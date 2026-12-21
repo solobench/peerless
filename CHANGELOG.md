@@ -1,0 +1,35 @@
+# Changelog
+
+## 6.0.0
+
+First public release.
+
+**New**
+- **The staged version is what counts.** Reviews, tests and the decision use the bytes in Git's index, also when the file on screen differs, in a subfolder, and for part of a file.
+- **One decision everywhere.** Terminal, assistants, local page, JSON and receipts use the same rules. Who answered, for which version, and what the checks showed stay separate.
+- **Findings survive edits.** Each issue keeps its identity when lines move. A fix stays "needs a recheck" until someone other than its author confirms it. From the second round on you see what changed, and when another round would not help.
+- **Plans and builds.** Another assistant works in a private copy, may touch only the files you named, and is inspected by someone else. Apply refuses if your files changed, and can be undone.
+- **Continue elsewhere.** Hand a task to another assistant with its findings and versions, without your chat or private notes.
+- **Local page.** `peerless live` shows the whole task: lines, findings, checks, builds, evidence and receipt. You can look back at what was known at any moment, follow one claim from a sentence to the test that settles it, and start reviews, checks and builds, each after a preview.
+- **More ways to decide.** One test that settles a disagreement, private alternatives with the same checks, picture comparison, a proof list per requirement, receipts without code, and your own local reviewer program.
+- **Easier start.** An offline example, a download that needs no Python, three commands to know, and full removal.
+
+**Safer**
+- Inside a larger repository, commit messages and IDs of other folders are never read, and work in a neighbouring folder does not change a review.
+- Blind reviews no longer receive earlier check results.
+- A build writes only the exact content that was judged, never through a link, and never over something you typed in the meantime. Undo restores only what was written.
+- Git has to hold still while a version is read. If it keeps changing, Peerless says so instead of mixing two states.
+- Notes about files that are now ignored by Git, or that belong to a nested repository, are withheld.
+- The newest answers count in very long tasks too.
+- A change to a file that many others import can be reviewed. Every changed line goes along, related places only while there is room, and what was left out is named.
+
+**Coming from 5.x**
+- Run the installer. Your notes, history and settings stay. `peerless rollback` returns to 5.3.0, which does not have the stricter folder rules.
+- All earlier tools and commands still work.
+- The preferences added in 6.0 are in their own file, so 5.3.0 can still read `config.json`.
+
+**Experimental and off:** `peerless learn`, see [docs/learning.md](docs/learning.md). It never changes a review.
+
+## Before 6.0
+
+Versions 5.0 to 5.3 were used privately and were not published.
