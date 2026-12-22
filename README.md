@@ -76,26 +76,26 @@ Or restart your assistant and say:
 
 ## A real review
 
-Codex and Gemini got a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. This is what came back, recorded with version 6.0.0.
+The real Codex and Gemini got a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. Both found it, each without seeing the other's answer. The run took 39 seconds, with version 6.0.2. Only the line breaks are changed here.
 
 ```console
 STOP  Changes requested
-deadline failed on staged version A.
 Codex and Gemini saw version A.
 Staged and working files differ:
 invites/expiry.py. This is about
 what is staged.
 
-  - F-c90b3c: The inclusive comparison
-    violates the deadline requirement.
-    (invites/expiry.py:5)
-  - deadline fails on version A
-
-Next  Fix the failing check, stage the
-      fix, then: peerless test
+  Confirmed (1)
+  - F-03b123: The change
+    incorrectly permits
+    invitations at their exact
+    deadline.
+    (invites/expiry.py:5).
+    Reported separately by
+    OpenAI and Google
 ```
 
-One sample does not say how often a reviewer finds a bug. `peerless demo --with codex` runs the same sample with your own Codex, and shows what would be sent first.
+[The complete output and the recording](docs/real-review.md). One sample does not say how often a reviewer finds a bug. `peerless demo --with codex` runs the same sample with your own Codex, and shows what would be sent first.
 
 ## More you can do
 
