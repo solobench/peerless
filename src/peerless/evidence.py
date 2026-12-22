@@ -57,7 +57,7 @@ def config(f=None,*,migrate=False):
         c['call_seconds']=w=max(30,min(900,w));c['job_seconds']=max(c['job_seconds'],min(3600,4*w))
     return c
 
-PREFERENCES=dict(reviewers=[],author='',keep_history=True,wait=0,look={})          # wait: seconds for one answer, 0 for the limit in config.json
+PREFERENCES=dict(reviewers=[],author='',keep_history=True,wait=0,look={},test_read=[])          # wait: seconds for one answer, 0 for the limit in config.json
 def preferences(**change):
     """Choices that older versions do not know. Kept apart so that config.json still works after a rollback."""
     f=BASE/'preferences.json'
@@ -73,6 +73,10 @@ def digest(s):
     return hashlib.sha256(s if isinstance(s,bytes) else s.encode()).hexdigest()
 def pack(x):
     return json.dumps(x,ensure_ascii=False,separators=(',',':'),sort_keys=True)
+def material(x):
+    """The same, for text that goes between the tags of a prompt. Project text that looks like one of those tags stays readable, but cannot end the block."""
+    return re.sub(r'<(?=(?:[\s/\u200b-\u200f\u2060\ufeff]|\\[nrt])*(?:%s)\b)'%TAGS,r'\\u003c',pack(x),flags=re.I)
+TAGS='project_material|round_context|round|boundaries|earlier_attempt|request|task|nonce|rules|reply_format|reply_contract|examples?|severity|role|kinds|output'
 class Refused(Exception): pass
 def on_disk(path):
     """The path as the filesystem stores it, so APP, app and differently composed accents are one folder."""
@@ -100,8 +104,15 @@ EXT=set('py pyw js jsx ts tsx cjs mjs html css scss rb go rs c h cc cs cpp hpp k
 SENSITIVE=re.compile(r'''(?ix)
 (?:\b(?:key|api[ _-]?key|access[ _-]?key|auth(?:orization)?|password|passphrase|passwd|secret|client[_-]?secret|token|cookie|bearer|private[_-]?key|canary|credential|ssn|account[_-]?(?:id|number)|pan[_-]?number|routing[_-]?number)\b["']?\s*(?:[:=]|\s+\S))
 |(?:[a-z0-9_-]*(?:secret|canary|token|password|api_key|credential|private_key)[a-z0-9_-]*\s*["']?\s*[:=])
+|(?:(?:^|[^a-z])(?:pass|pwd|passcode)["']?\s*(?:=>|[:=])\s*["'][^"'\s$]{4,}["'])          # DB_PASS = "..."
+|(?-i:(?:^|[\s;])(?:[A-Z0-9_]*_(?:PASS|PWD|PASSCODE)\s*[:=]|(?:PASS|PWD|PASSCODE)=)\s*(?!["']?[$(]|\d{1,3}\b|(?:true|false|True|False|None)\b)\S)          # DB_PASS=...
+|(?:\b\w+_(?:pass|pwd|passcode)=(?=\S*\d)[^\s("'$]{4,}(?:\s|$)|^[\s-]*(?:\w+_)?(?:pass|pwd|passcode):\s+(?=\S*\d)[^\s("'$]{4,}\s*$)          # db_pass=..., pass: ...
+|(?:(?:encryption|signing|account|shared|master|storage)_?key["']?\s*(?:=>|[:=])\s*["']?[^\s"'$(]{6,}|(?:secret|password|token)\s+["'][^"'\s$]{6,}["'])
+|(?:\s-u\s*["']?(?!\d+:\d+)[\w.@-]+:[^\s"'$]{4,}|\bmysql\w*\s(?:.*\s)?-p["']?[^\s$"'-]{4,})          # on a command line
+|(?:\bglsa_|\bsntry[su]_|\blin_api_|\bfigd_|\bdckr_pat_|\bATATT3x|\bPMAK-|\bsq0(?:atp|csp)-|AGE-SECRET-KEY-)
+|(?:\b(?:sk|rk)_(?:live|test)_|\bwhsec_|\bnpm_(?=[a-z]*\d)[a-z0-9]{8,}|\bhf_(?=[a-z]*\d)[a-z0-9]{8,}|\bSG\.[\w-]{8,}|\bpypi-[\w-]{8,}|\bshp(?:at|ss|ca)_|\bya29\.|\bxapp-|\bnvapi-|\bgsk_[a-z0-9]{8,}|\bdop_v1_)
 |(?:\bsk-[a-z0-9_-]{3,}|gh[pousr]_|github_pat_|xox[baprs]-|AKIA|ASIA|AIza|eyJ|glpat-|-----BEGIN|ssh-rsa|ssh-ed25519|CANARY[-_]|dummy[-_]secret)
-|(?:[\w.+-]+@[\w.-]+\.[A-Za-z]{2,})|(?:\b\d[ -]?){10,18}\b|(?:[a-z]+://[^/\s]+[@:])|(?:/Users/|/home/|\\Users\\)
+|(?:[\w.+-]+@[\w.-]+\.[A-Za-z]{2,})|(?:\b\d[ -]?){10,18}\b|(?:[a-z0-9]+://[^/\s]+[@:])|(?:/Users/|/home/|\\Users\\)
 |(?:[a-zA-Z0-9_+/=-]{32,})|(?:\b(?:balance|pnl|equity|net_worth|address|mobile|phone|iban|dob|birthdate)\s*[:=]\s*[-$\d])''')
 @functools.lru_cache(maxsize=65536)
 def unsafe_component(x):
@@ -124,7 +135,7 @@ def path_mask(line):
     # Exclude arithmetic, comment rules and descriptive lowercase identifiers from
     # the opaque-token heuristic. Assignment rules and known token prefixes still apply.
     line=re.sub(r'(?<![\w+])(?:[0-9]{1,4}\+){6,}[0-9]{1,4}(?![\w+])','sum',line)
-    line=re.sub(r'(?<!\S)-{32,}(?!\S)','rule',line)
+    line=re.sub(r'(?<!\S)([-=_+/])\1{31,}(?!\S)','rule',line)
     return re.sub(r'(?<![\w-])[a-z]{3,16}(?:_[a-z]{3,16}){3,}(?![\w-])',lambda m: m[0] if re.search('key|password|token|canary|secret|auth|credential|private',m[0]) else 'identifier',line)
 
 def scrub(s):
@@ -150,7 +161,7 @@ def eligible(rel,c,folder=False):
     if p.is_absolute() or '..' in p.parts or rel.startswith(':') or len(rel)>1024 or any(unsafe_component(x) for x in p.parts) and not allowed_name(rel,c) or not rel.isprintable():return False
     if any(p.is_relative_to(child) for child in c.get('boundaries',[])):return False
     if any(fnmatch.fnmatch(rel,x) for x in c['exclude']) or any(private_name(k) for k in p.parts) and not allowed_name(rel,c):return False
-    return folder or p.suffix.lower()[1:] in EXT or p.name in ('Dockerfile','Makefile','README','LICENSE')
+    return folder or p.suffix.lower()[1:] in EXT or p.name in ('Dockerfile','Makefile','README','LICENSE') or allowed_name(rel,c)          # the person named this file
 def readfile(root,rel):
     # Walk every component with O_NOFOLLOW. No sockets, device files or hardlinked data.
     fd=os.open(root,os.O_DIRECTORY|os.O_NOFOLLOW)
@@ -169,17 +180,31 @@ def readfile(root,rel):
             return b.decode()
     finally:os.close(fd)
 
+@functools.lru_cache(maxsize=256)
+def _hook_index(root,given,here):
+    ask=lambda what:subprocess.run(['/usr/bin/git','rev-parse',what],cwd=root,env={'PATH':'/usr/bin:/bin','HOME':str(HOME),'GIT_CONFIG_GLOBAL':'/dev/null','GIT_CONFIG_NOSYSTEM':'1'},capture_output=True,text=True).stdout.rstrip('\n')
+    folder=ask('--absolute-git-dir')
+    for base in (here,ask('--show-toplevel')):
+        at=os.path.realpath(os.path.join(base,given))
+        if folder and os.path.exists(at) and os.path.realpath(folder) in map(str,P(at).parents):return at
+    return ''
+def hook_index(root):
+    """Inside a hook of `git commit -a` or `git commit FILE`, Git names another index: the one it is about to commit. Only for its own repository."""
+    given=os.environ.get('GIT_INDEX_FILE')
+    return _hook_index(str(root),given,os.getcwd()) if given else ''
 def git_bytes(root,*args,stdin=None,ok=(0,),limit=16_000_000,timeout=60,extra=None):
     env={'PATH':'/usr/bin:/bin','HOME':str(HOME),'GIT_OPTIONAL_LOCKS':'0','GIT_CONFIG_GLOBAL':'/dev/null',
          'GIT_CONFIG_NOSYSTEM':'1','GIT_TERMINAL_PROMPT':'0','GIT_NO_LAZY_FETCH':'1','GIT_NO_REPLACE_OBJECTS':'1',
          'GIT_LITERAL_PATHSPECS':'1','LC_ALL':'C','GIT_PAGER':'cat',**(extra or {})}
     if 'check-ignore' in args:env.pop('GIT_LITERAL_PATHSPECS')
+    if hook_index(root):env['GIT_INDEX_FILE']=hook_index(root)
     a=subprocess.run(['/usr/bin/git','-c','core.fsmonitor=false','-c','core.hooksPath=/dev/null','-c','diff.external=','--no-pager',*args],
         cwd=root,env=env,input=stdin,capture_output=True,timeout=timeout)
     if a.returncode not in ok or len(a.stdout)>limit:raise Refused('Git metadata unavailable or oversized')
     return a.stdout
 def git(root,*args,stdin=None,ok=(0,)):
-    return git_bytes(root,*args,stdin=stdin,ok=ok).decode('utf8','strict')
+    try:return git_bytes(root,*args,stdin=stdin,ok=ok).decode('utf8','strict')
+    except UnicodeDecodeError:raise Refused('Git names something here that is not UTF-8 text, probably a file name. Peerless cannot handle that') from None
 WHOLE=re.compile(r'(?i)\b(?:whole|entire|full|complete|all (?:of )?the|every)\s+(?:project|repo(?:sitory)?|code ?base|files?)\b|\bproject[- ]wide\b|\baudit\b')
 CHANGED=re.compile(r"(?i)\b(?:chang(?:e|es|ed)|diffs?|uncommitted|unstaged|staged|modif(?:ied|ications?)|edit(?:s|ed)|patch|pull request|pr|commits?|(?:just|recently) (?:wrote|added|fixed|updated))\b")
 STAGED=re.compile(r"(?i)\b(?:only|just)?\s*(?:what(?:ever)?|the (?:changes|files|patch|diff)|changes|files)?\s*(?:(?:that )?(?:i|we)(?:['’]ve| have)? (?:just )?)?staged\b|\bgit index\b|\bnext commit\b|\babout to commit\b|\bready to commit\b")
@@ -266,11 +291,33 @@ def nongit(root,c,count):
             if len(names)>2000:count['inventory_limit']+=1;break
     return names
 
+SHORTENED='(diff shortened: '
+def diff_parts(title,old,new,room=4800):
+    """A diff in pieces that fit. Added lines are sent as numbered lines anyway, so only removed lines have to follow in full."""
+    rows=list(difflib.unified_diff(old.splitlines(),new.splitlines(),lineterm='',n=2));head=[];used=len(title)
+    while rows and used+len(rows[0])+1<=room:used+=len(rows[0])+1;head.append(rows.pop(0))
+    if not rows:return ['\n'.join([title,*head])]
+    at=next((l for l in reversed(head) if l.startswith('@@')),'');rest=[]
+    for l in rows:
+        if l.startswith('@@'):at=l
+        elif l.startswith('-'):rest+=[at,l] if at else [l];at=''
+    parts=['\n'.join([title,*head,SHORTENED+'added lines are in the numbered lines'+(', removed lines follow)' if rest else ')')])]
+    follow=title+' (continued, removed lines only)';piece=[follow];used=len(follow)
+    for l in rest:
+        if used+len(l)+1>room and len(piece)>1:parts.append('\n'.join(piece));piece=[follow];used=len(follow)
+        piece.append(l);used+=len(l)+1
+    return parts+(['\n'.join(piece)] if len(piece)>1 else [])
+
+def removed_lines(changes):
+    """The removed lines in such a diff, without its two header lines."""
+    rows=changes.split('\n')
+    return [l[1:] for i,l in enumerate(rows) if l.startswith('-') and not (l=='--- ' and i and rows[i-1] in ('staged','unstaged'))]
+
 def snapshot(root,task,scope,c,batch=0,previous=None,requested=None,refresh=None):
     counts=Counter(); isgit=repository(root)
     head,branch,base,idx,extra=gitinfo(root) if isgit else ('','',{}, {},nongit(root,c,counts))
     paths=sorted(set(base)|set(idx)|extra,key=lambda x:(x not in extra and base.get(x)==idx.get(x),x))
-    entries={};texts={};patches={};scores={};total=redactions=0;symbols=set()
+    entries={};texts={};patches={};removed={};scores={};total=redactions=0;symbols=set()
     terms=set(re.findall(r'[\w.]{4,}',task.casefold()))
     edges={};stamps={};reused=0
     for rel in paths:
@@ -304,11 +351,11 @@ def snapshot(root,task,scope,c,batch=0,previous=None,requested=None,refresh=None
             if isgit and labels and (b or i):
                 old,n1=scrub(blob(root,b)); middle,n2=scrub(blob(root,i)) if i!=b else (old,0)
                 redactions+=n1+n2
-                hunks=[]
+                hunks=[];more=[]
                 for title,u,v in [('staged',old,middle),('unstaged',middle,safe)]:
                     if u!=v:
-                        hunks.append(title+'\n'+'\n'.join(difflib.unified_diff(u.splitlines(),v.splitlines(),lineterm='',n=2))[:4800])
-                if hunks:patches[rel]='\n'.join(hunks)
+                        first,*rest=diff_parts(title,u,v);hunks.append(first);more+=rest
+                if hunks:patches[rel]=['\n'.join(hunks),*more];removed[rel]=sum(len(removed_lines(x)) for x in patches[rel])
             total+=len(source.encode());texts[rel]=safe.splitlines()
             entries[rel]=dict(sha256=digest(source) if raw is not None else None,index=i,base=b,state=labels)
             changed=bool(labels and isgit)
@@ -342,7 +389,7 @@ def snapshot(root,task,scope,c,batch=0,previous=None,requested=None,refresh=None
     budget=c['context_tokens']*3-7200
     content=[];ranges={};pages=[[]];size=0
     for rel in order:
-        lines=texts[rel];part=patches.get(rel,'')
+        lines=texts[rel];part,*more=patches.get(rel) or ['']
         for start in range(0,max(1,len(lines)),90):
             block={'path':rel,'state':entries[rel]['state'],'lines':[]}
             if start==0 and part:block['changes']=part
@@ -350,6 +397,7 @@ def snapshot(root,task,scope,c,batch=0,previous=None,requested=None,refresh=None
                 block['lines'].append(f'{no} {l}')
             # Split unusually long blocks without silently discarding their trailing lines.
             pending=[(start+1,block)]
+            if start==0:pending+=[(1,{'path':rel,'state':entries[rel]['state'],'lines':[],'changes':x}) for x in more]
             while pending:
                 at,piece=pending.pop(0)
                 weight=len(pack(piece).encode())
@@ -370,9 +418,10 @@ def snapshot(root,task,scope,c,batch=0,previous=None,requested=None,refresh=None
         while block['lines'] and len(pack(block).encode())>budget:block['lines'].pop()
         if len(pack(block).encode())>budget:counts['budget']+=1;continue
         budget-=len(pack(block).encode());content.append(block)
+        if not block['lines'] and texts[k]:continue          # removed lines only
         ranges.setdefault(k,[]).append([a,max(a,a+len(block['lines'])-1)])
     manifest=dict(project=identity(root),timestamp=time.time(),snapshot=snap,head=head,branch=branch,
-        files=entries,stamps=stamps,ranges=ranges,omissions=dict(counts),redactions=redactions,batch=batch,batches=len(pages),inventory=len(entries))
+        files=entries,stamps=stamps,ranges=ranges,removed=removed,omissions=dict(counts),redactions=redactions,batch=batch,batches=len(pages),inventory=len(entries))
     return manifest,dict(excerpts=content,inventory=inventory,plan='changes, tests, callers and task matches first'),texts
 
 def verify(texts,ranges):

@@ -26,7 +26,7 @@ def task(store, root, caller, action, id='', text='', to='', scope='staged', con
         known = checks.saved(store, root, caller)
         if not known: raise Refused('the user has not saved a check for this folder. They can do it once with: peerless test "command" --save NAME')
         if id and id not in known: raise Refused(f"unknown check. Saved: {', '.join(known)}")
-        out = [checks.record(store, root, known[n]['command'], caller, n, scope, extra=known[n]['extra'], required=known[n]['required']) for n in ([id] if id else known)]; return dict(results=[{k: r[k] for k in ('name', 'outcome', 'seconds', 'why', 'isolation', 'mixed')} | dict(tail=r['tail'][-1200:] if r['outcome'] != 'passed' else '') for r in out], status=change_status(store, root, caller, scope))
+        out = [checks.record(store, root, known[n]['command'], caller, n, scope, extra=known[n]['extra'], required=known[n]['required']) for n in ([id] if id else known)]; return dict(results=[{k: r[k] for k in ('name', 'outcome', 'seconds', 'why', 'isolation', 'mixed')} | dict(tail='' if r['outcome'] == 'passed' else r['tail'][-1200:] if not r['secrets'] else 'Not shown here, because files made for credentials are staged. The user can run it in Terminal.') for r in out], status=change_status(store, root, caller, scope))
     if action == 'notes': return dict(private_notes=room.notes(store, root, caller, collect=True), rule='For you only. Do not pass them to a reviewer. Mark one as done with action=note_done.')
     if action == 'note_done': room.handled(store, root, id, caller); return dict(handled=id)
     if action == 'say': room.say(store, root, text, caller); return dict(posted=True)

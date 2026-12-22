@@ -45,7 +45,7 @@ def setup(store, probe=(), reviewers=None, author=None, keep_history=None, wait=
     change = {k: v for k, v in dict(reviewers=reviewers, author=author, keep_history=keep_history, wait=wait).items() if v is not None}
     if change: preferences(**change)
     rows = look(store, probe); ready = [r['assistant'] for r in rows if r['state'] in ('has answered before', 'signed in, not used yet', 'installed, sign-in unknown')]; pref = preferences()
-    advice = 'Local checks work now, without any account: peerless status, peerless test. ' + (('Two assistants are installed and can review each other once they are signed in.' if any(r['state'] == 'installed, sign-in unknown' for r in rows) else 'Two assistants can review each other.') if len(ready) > 1 else f'{APP[ready[0]]} can review changes you or another assistant made.' if ready else 'For a second opinion, install one assistant.')
+    advice = 'Local checks work now, without any account: peerless status, peerless test. ' + (('Your assistants are installed and can review each other once they are signed in.' if any(r['state'] == 'installed, sign-in unknown' for r in rows) else 'Your assistants can review each other.') if len(ready) > 1 else f'{APP[ready[0]]} can review changes you or another assistant made.' if ready else 'For a second opinion, install one assistant.')
     return dict(version=__version__, assistants=rows, ready=ready, preferences=pref, advice=advice, next='peerless demo' if not ready else 'peerless status')
 
 

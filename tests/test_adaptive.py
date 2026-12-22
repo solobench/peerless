@@ -103,6 +103,8 @@ class Adaptive(unittest.TestCase):
         e['models'][m]['efforts']=['high','max']
         self.assertEqual(routing.resolve('codex',e,m,'xhigh')['effort'],'high')
         e['models'][m]['efforts']=['high','mystery']
+        self.assertEqual(routing.resolve('codex',e,m,'xhigh')['effort'],'high')          # a new word is ignored, never chosen
+        e['models'][m]['efforts']=['mystery']
         with self.assertRaises(Refused):routing.resolve('codex',e,m,'xhigh')
         for name in ('max','ultra','automatic','persistent','unknown'):
             with self.assertRaises(Refused):self.review('Review code',efforts={'claude':name})

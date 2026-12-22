@@ -1,6 +1,6 @@
 # Guide
 
-A few words used here. **Version**: exactly the staged content, named A, B, C in the order Peerless saw it. **Finding**: one reported problem, with an ID such as `F-c90b3c`. **Check**: a command of yours, such as your tests. **Working files**: what is on screen, staged or not.
+A few words used here. **Staged**: what you chose with `git add`, and what the next commit will contain. **Version**: exactly the staged content, named A, B, C in the order Peerless saw it. **Finding**: one reported problem, with an ID such as `F-c90b3c`. **Check**: a command of yours, such as your tests. **Working files**: what is on screen, staged or not. **Gemini** is Google's AI, and **Antigravity** is the program it runs in. Peerless takes both names.
 
 Every command works in a terminal. In Claude Code, Codex and Antigravity you can say the same in plain words. Add `--json` for scripts.
 
@@ -15,6 +15,8 @@ It is local, quick and changes nothing. The exit code says why:
 | Code | Meaning |
 | --- | --- |
 | 0 | this exact version was reviewed, and every required check passed |
+| 1 | Peerless could not look, for example outside a Git repository |
+| 2 | the command was typed wrong |
 | 3 | an older version was reviewed |
 | 4 | not finished: an answer, a recheck or a test is missing |
 | 5 | changes were requested, or a check fails |
@@ -23,15 +25,28 @@ It is local, quick and changes nothing. The exit code says why:
 
 If a command you only tried fails, it counts too. Set it aside with `peerless test "the command" --set-aside "why"`. Status, check and receipts keep showing that you did.
 
-To use it in a Git hook, put `peerless check || exit 1` into your own `.git/hooks/pre-commit`. Peerless never adds a hook for you.
+Without any assistant, `peerless check --tests-only` also exits with 0 when your tests pass on exactly this version and nothing else is open.
+
+**Some files are not sent to reviewers, and then the review stays unfinished (code 4).** Names such as `auth.py`, `package-lock.json` or `.gitignore` are withheld, and types such as `.svg` or `go.mod` are not read as text. `peerless allow app/auth.py` lets reviews of this folder read that file, with recognised secrets removed. Run your tests again after that. Files made for credentials, such as `.env`, stay closed. You can also look at the file yourself and use `peerless waive --reason "..."`. Your tests always see every staged file.
+
+To use it in a Git hook, create `.git/hooks/pre-commit` and make it executable with `chmod +x .git/hooks/pre-commit`. Peerless never adds a hook for you.
+
+```sh
+#!/bin/sh
+"$HOME/.peerless/bin/peerless" check || exit 1
+```
+
+The hook also checks `git commit -a` and `git commit FILE`. It stops a version you waived, too (code 6). Without an assistant, use `check --tests-only` in it. To skip it once: `git commit --no-verify`.
 
 ## Test what is staged
 
 ```sh
-peerless test "python -m pytest -q" --save unit
+peerless test ".venv/bin/python -m pytest -q" --with .venv --save unit
+peerless test "npm test" --with node_modules --save unit
+peerless test "make test" --save unit
 ```
 
-The command runs on a private copy of the staged files, without network. `--save` makes it a required check of this folder. `--scope working` runs it on the files on screen. The two results are kept apart.
+Use the one that fits. The command runs on a private copy of the staged files, without network. Folders that Git ignores, such as `node_modules` or `.venv`, are not in that copy: add them with `--with`. For a virtual environment, name its Python as shown. An activated one is not used. Try a command first and add `--save` when it works. Saving another command under the same name replaces it. A test cannot read your home folder, except for common developer tools. If yours needs a tool that lives elsewhere there, name its folder once with `--read`. Python, Node and Make were tried. Rust and Go should work when their packages are already downloaded, but nobody has tried them yet. `--save` makes it a required check of this folder. `--scope working` runs it on the files on screen. The two results are kept apart.
 
 ## Review, then keep going
 
@@ -54,7 +69,7 @@ peerless savings
 peerless savings --days 7
 ```
 
-This looks back over the reviews of this folder: tokens sent, the size of the whole changed files, and what each provider reported. The numbers are estimates, at three bytes per token. Peerless's own instructions and every later round count as sent, while the whole files are counted without any, so the difference is stated low. When nothing was saved, it says so. Nothing is sent anywhere.
+This looks back over the reviews of this folder: tokens sent, the size of the whole changed files, and what each provider reported. The numbers are estimates, at three bytes per token. Peerless's own instructions and every later round count as sent, while the whole files are counted without any, so the real saving can be larger than shown. When nothing was saved, it says so. Nothing is sent anywhere.
 
 ## Settle a disagreement
 
@@ -74,9 +89,9 @@ peerless build diff B-0db70206
 peerless build apply B-0db70206
 ```
 
-The builder works on a private copy and may change only the files you named. Whoever built it cannot inspect it. Large builds can take longer than the standard three minutes: `peerless setup --wait 600`. `apply` writes the files, refuses if yours changed in the meantime, and stages nothing. `peerless build undo B-0db70206` takes it back.
+`start` prints the ID of the build. Use yours in place of `B-0db70206`. The builder works on a private copy and may change only the files you named. Whoever built it cannot inspect it. Large builds can take longer than the standard three minutes: `peerless setup --wait 600` allows 600 seconds. `apply` writes the files, refuses if yours changed in the meantime, and stages nothing. `peerless build undo B-0db70206` takes it back.
 
-For larger work, write the plan first: `peerless plan new --title "..." --goal "..."`, then `peerless plan review` and `peerless plan approve`. Approval counts for that exact text. One changed character withdraws it. `peerless plan review --about "..."` adds your own question, or your answer to an earlier objection. Research is done by you or your assistant. The plan lists the sources.
+For larger work, write the plan first. `peerless plan new --title "..." --goal "..."` writes `PLAN.md` in your project. Fill in every section, then `peerless plan review` and `peerless plan approve`. Approval counts for that exact text. One changed character withdraws it. `peerless plan review --about "..."` adds your own question, or your answer to an earlier objection. Research is done by you or your assistant. The plan lists the sources.
 
 ## Continue in another assistant
 
@@ -93,7 +108,7 @@ peerless live
 peerless replay
 ```
 
-`live` opens a page on this computer only. It shows who saw which version, the lines, the open issues, your checks and what is still missing. `live --text` prints the same in the terminal.
+`live` opens a page on this computer only. It shows who saw which version, the lines, the open issues, your checks and what is still missing. `live --text` prints the same in the terminal until you press Ctrl+C, or once with `--once`.
 
 ![The local page: a staged line, the finding about it, and what is still missing](media/page.png)
 
@@ -109,7 +124,7 @@ From the page you can also ask for a review, run your checks, plan, build, hand 
 | Builds, *Side by side* | The same file of two builds, scrolled together, with the lines they share |
 | *Ask about this change* | One answer, or two that do not see each other. It never counts as a review |
 
-`Cmd K` or `Ctrl K` lists every action. `replay` plays back what was recorded and calls nobody.
+`Cmd K` lists every action. `replay` plays back what was recorded and calls nobody.
 
 To see every screen with invented people and answers, open *Guide*, then *Watch the scripted example*.
 
@@ -120,7 +135,7 @@ peerless branch other-fix --patch other-fix.diff
 peerless compare B-0db70206 B-71c2aa90 --check unit
 ```
 
-`branch` prints the ID of the new copy. Each alternative is a private copy with one change. The same checks run on the unchanged version and on each alternative, so a check that passes everywhere is visible as such.
+`branch` prints the ID of the new copy. Use it in place of the examples. Each alternative is a private copy with one change. The same checks run on the unchanged version and on each alternative, so a check that passes everywhere is visible as such.
 
 ## Take the result with you
 

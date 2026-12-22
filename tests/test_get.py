@@ -22,6 +22,12 @@ class Get(unittest.TestCase):
 
     def test_it_fetches_this_version(self): self.assertEqual(re.search(r'^VERSION=(.+)$', SCRIPT.read_text(), re.M)[1], __version__)
 
+    def test_its_own_sums(self):
+        sums = re.findall(r'^SUM_(?:arm64|x86_64)=(.*)$', SCRIPT.read_text(), re.M); self.assertEqual(len(sums), 2); self.assertTrue(all(re.fullmatch('[0-9a-f]{64}', x) for x in sums) or not any(sums))
+        fixed = re.sub(r'^FROM=.*$', f"FROM='file://{self.release}'", re.sub(r'^(SUM_\w+)=.*$', r'\1=' + '0' * 64, SCRIPT.read_text(), flags=re.M), flags=re.M).replace('PEERLESS_FROM', 'PEERLESS_OTHER')
+        code, out = self.run_('demo', text=fixed); self.assertEqual((code, self.left()), (1, []), out); self.assertIn('not the one this script was made for', out)
+        code, out = self.run_('demo', text=fixed.replace('0' * 64, '')); self.assertEqual((code, self.left()), (1, []), out)          # forgotten sums stop it too
+
     def test_demo_and_the_two_ways_to_install(self):
         code, out = self.run_('demo'); self.assertEqual((code, self.left()), (0, ['ran-peerless']), out); self.assertIn('peerless got: demo', out); self.assertIn('Nothing was installed', out)
         code, out = self.run_(); self.assertEqual(code, 0, out); self.assertIn('install.sh got: \n', out); self.assertIn('install.sh got: --no-hosts', self.run_('no-hosts')[1]); self.assertEqual(self.left(), ['ran-install.sh', 'ran-peerless'])          # no temporary folder stays

@@ -9,7 +9,7 @@ def _quiet(*_):
 
 _usual = signal.getsignal(signal.SIGINT) if threading.current_thread() is threading.main_thread() else None
 if _usual is signal.default_int_handler: signal.signal(signal.SIGINT, _quiet)
-import sys, os
+import sys
 from pathlib import Path as P
 os.umask(0o077)
 import argparse, json, re, subprocess as sp, tempfile, time
@@ -172,7 +172,7 @@ class Parser(argparse.ArgumentParser):
         print(message,file=sys.stderr);sys.exit(2)
 
 def main():
-    if len(sys.argv)==3 and sys.argv[1]=='help':sys.argv[1:]=[sys.argv[2],'--help']
+    if len(sys.argv)==3 and sys.argv[1]=='help' and sys.argv[2]!='--all':sys.argv[1:]=[sys.argv[2],'--help']
     if len(sys.argv)==4 and sys.argv[1]=='hook':
         if os.getenv('PEERLESS_CHILD'):return
         try:lifecycle.hook(Store(),sys.argv[2],sys.argv[3],json.loads(sys.stdin.buffer.read(1048576)))
@@ -184,11 +184,12 @@ def main():
     if len(sys.argv)==4 and sys.argv[1]=='worker':
         root,owner=json.load(sys.stdin)
         run(Store(),root,sys.argv[2],sys.argv[3],owner);return
-    if sys.argv[1:] in ([],['help'],['-h'],['--help'],['--version']):
+    if sys.argv[1:] in ([],['help'],['help','--all'],['-h'],['--help'],['--version']):
         from . import help as words
-        print(f'Peerless {__version__}' if sys.argv[1:]==['--version'] else words.full() if sys.argv[1:] else words.short());return
+        print(f'Peerless {__version__}' if sys.argv[1:]==['--version'] else words.full() if '--all' in sys.argv else words.daily() if sys.argv[1:] else words.short());return
     a=Parser(prog='peerless',description=f'Peerless {__version__} • let your coding AIs review each other')
     sub=a.add_subparsers(dest='cmd',required=True)
+    sub.add_parser('update')
     for name in ['doctor','config','install','uninstall','rollback']:
         x=sub.add_parser(name)
         if name in ('install','uninstall','rollback'):x.add_argument('--text',action='store_true',help='plain words instead of JSON')
@@ -257,6 +258,8 @@ def main():
             if not sep or provider in out:raise Refused('expected one provider=value per override')
             out[provider]=value
         return routing.overrides(out)
+    if cmd=='update':
+        print(f'You have Peerless {__version__}. Releases: https://github.com/hcheckpoint007-coder/peerless/releases\nTo get the newest one, run the install line again. Your settings and records stay, and `peerless rollback` goes back:\n\n  curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh\n\nNothing was contacted or changed.');return
     if cmd in ['install','uninstall','rollback','upgrade']:
         from . import install
         if cmd=='upgrade' and args.version!=__version__:
@@ -323,6 +326,7 @@ def main():
             person=cmd=='forget' and sys.stdin.isatty() and sys.stdout.isatty()
             if person and not commands.confirm('Delete the reviews, test results and decisions recorded for this folder? Your files are not touched. [y/N]'):print('Nothing was deleted.');return
             out=s.history(args.root,args.caller,cmd)
+            if cmd=='history' and not out and sys.stdout.isatty():print('No reviews are recorded for this folder yet. Next: peerless review');return
             if person:n=out['deleted'];print(f"Deleted, with {n} review{'' if n==1 else 's'}.");return
         elif cmd in ('status','result','cancel'):out=s.view(args.root,args.caller,args.job,'detail' if getattr(args,'detail',False) else cmd)
         else:

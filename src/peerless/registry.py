@@ -136,7 +136,7 @@ def read(state=STATE,refresh=False,providers=PROVIDERS,rejected=None):
         for p in providers:
             if p not in PROVIDERS:raise Refused('unknown provider')
             old=cache.get(p,{});v=version(p,state)
-            if not refresh and not rejected and v and old.get('version')==v and time.time()-old.get('checked',0)<(60 if old.get('error') else TTL):
+            if not refresh and not rejected and v and old.get('version')==v and time.time()-old.get('checked',0)<(0 if 'sign-in' in old.get('error','') else 60 if old.get('error') else TTL):
                 continue
             entry=dict(version=v,source=SOURCES[p],checked=time.time(),models={})
             try:

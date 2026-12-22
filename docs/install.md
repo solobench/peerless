@@ -12,22 +12,22 @@ curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/
 | `sh -s no-hosts` | installs Peerless and leaves your assistants' settings alone |
 | `sh -s demo` | plays the offline demo from a temporary folder, installs nothing, leaves nothing behind |
 
-[The script](../get.sh) picks the file for your processor, downloads it from the release page, and compares it with the published SHA-256 sum. If they differ, nothing is unpacked or run. The sum comes from the same place as the file, so it protects against a damaged download, not against someone who controls the release page.
+[The script](../get.sh) picks the file for your processor, downloads it from the release page, and compares it with the published SHA-256 sum. It also compares it with the sum written in the script itself. If one differs, nothing is unpacked or run. This protects against a damaged download and a changed release page, not against someone who controls the whole repository.
 
 ## Which download
 
 | Computer | File | Tested |
 | --- | --- | --- |
-| Mac, Apple silicon | `peerless-6.0.1-macos-arm64.tar.gz` | installed and tested offline. 6.0.0 was used with real reviews |
-| Mac, Intel | `peerless-6.0.1-macos-x86_64.tar.gz` | installed and tested offline under Intel emulation. 6.0.0 was also used offline on an Intel Mac. Real reviews were not tried there |
-| Python 3.11 or later | `peerless_mcp-6.0.1-py3-none-any.whl` | for people who manage their own Python |
+| Mac, Apple silicon | `peerless-6.0.2-macos-arm64.tar.gz` | installed and tested offline. 6.0.0 was used with real reviews |
+| Mac, Intel | `peerless-6.0.2-macos-x86_64.tar.gz` | installed and tested offline under Intel emulation. 6.0.0 was also used offline on an Intel Mac. Real reviews were not tried there |
+| Python 3.11 or later | `peerless_mcp-6.0.2-py3-none-any.whl` | for people who manage their own Python |
 
 The first two include Python. You also need Git, which comes with Apple's command line tools (`xcode-select --install`). The one line above picks the right one. If you download a file yourself, use `curl`. macOS marks files that come through a browser and blocks programs without an Apple signature, and Peerless has none. The start scripts recognise such a copy and tell you, before anything runs.
 
 With your own Python and [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv tool install ./peerless_mcp-6.0.1-py3-none-any.whl
+uv tool install ./peerless_mcp-6.0.2-py3-none-any.whl
 ```
 
 Use the file from the release page. Peerless is not on the Python package index. The package called `peerless` there is a different project.
@@ -42,7 +42,7 @@ It copies the program to `~/.peerless`, adds the short command `~/.local/bin/pee
 | Codex | restart it. Approve the Peerless tools when asked | "Review only what I staged." |
 | Antigravity | restart it | "Review only what I staged." |
 
-Antigravity is Google's app for Gemini. Its command line program is called `agy`, the others are `codex` and `claude`. These programs must be signed in themselves. A signed-in desktop app is not enough. `peerless setup` shows what is ready and the next step for each one that is not. `peerless setup --probe codex` asks that program whether it is signed in, which may contact its provider. It makes no model call.
+Antigravity is Google's app for Gemini. Its command line program is called `agy`, the others are `codex` and `claude`. These programs must be signed in themselves, with a subscription: `claude`, then `/login`; `codex login`; `agy`. A signed-in desktop app is not enough, and API keys are not used, so that a review never costs extra without you knowing. `peerless setup` shows what is installed and the next step for each one that is not. `peerless setup --probe codex` asks that program whether it is signed in, which may contact its provider. It makes no model call.
 
 To see a real answer before any of your own code is involved, send the small example:
 
@@ -63,11 +63,17 @@ You do not have to remove anything to try Peerless.
 | Wonder whether the comments still apply after a fix | `peerless findings`, then `peerless recheck` |
 | Copy a summary into another chat | `peerless handoff --to codex`, then "Continue the Peerless task" there |
 
-To try only the command and change no assistant: `install.sh --no-hosts`.
+To try only the command and change no assistant, end the install line with `sh -s no-hosts`.
 
 ## Update and go back
 
-Run the installer of the new version. The version before stays on disk.
+```sh
+peerless update
+```
+
+This shows the version you have and the line that installs the newest one, which is the install line above. It contacts nobody and changes nothing itself. The version before stays on disk, and your settings and records stay.
+
+To go back to the version before:
 
 ```sh
 peerless rollback
@@ -80,6 +86,8 @@ Version 5.3.0 does not have the stricter folder rules of 6.0.0. Rollback says so
 ```sh
 peerless uninstall
 ```
+
+If your terminal cannot find `peerless`, use `~/.peerless/bin/peerless` in its place, here and everywhere.
 
 This disconnects the assistants and removes what Peerless added to their settings. The program and your records stay until you say otherwise:
 

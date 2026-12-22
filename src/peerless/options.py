@@ -15,7 +15,7 @@ def packets(root, c, side, task, caller, seats, mode):
         m, ev, texts = snapshot(v.folder, task, 'changes', v.settings); m['project'] = 'preview'; nodes = {k: memory.describe(k, t) for k, t in texts.items()}; target = meter.settings()['envelopes'][route['route']][0]
         packet = memory.packet(ev, m, texts, nodes, {k: set() for k in nodes}, set(), task, target, route['impact'] == 'critical'); compiled = brief.compile_packet(task, route, m, packet, caller, seats); out = {}
         for p in seats:
-            e = brief.deliver(compiled, p, packet); j = {}; track.delivered(j, p, e); missing = track.coverage(v.lines, j['packets'][p], v.scope.changes); out[p] = dict(bytes=len(pack(e['evidence']).encode()), tokens=len(pack(e['evidence']).encode()) // 3 + 850, missing=missing, packet=digest(pack(e['evidence'])), files=sorted(j['packets'][p]['files']))
+            e = brief.deliver(compiled, p, packet); e['evidence'] |= dict(also_changed=staged.unseen(v.scope)) if v.scope.notes else {}; j = {}; track.delivered(j, p, e); missing = track.coverage(v.lines, j['packets'][p], v.scope, m.get('removed'), texts); out[p] = dict(bytes=len(pack(e['evidence']).encode()), tokens=len(pack(e['evidence']).encode()) // 3 + 850, missing=missing, packet=digest(pack(e['evidence'])), files=sorted(j['packets'][p]['files']))
         return v.scope, out, meter.settings()['envelopes'][route['route']], m['batches'], v.describe()['omitted']
 
 

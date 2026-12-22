@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from . import checks, decision, staged
-from .evidence import Refused, clean, digest, eligible, pack, root_of, scrub
+from .evidence import Refused, clean, digest, eligible, material as wrap, pack, root_of, scrub
 from .journal import Journal
 
 REPAIRS, INSPECTIONS = 2, 2
@@ -44,8 +44,8 @@ Rules: use only paths allowed by <boundaries>. For replace, copy "old" exactly, 
 
 
 def prompt(payload):
-    return '\n'.join([INSTRUCTION, f"<project_material>\n{pack(payload['material'])}\n</project_material>", f"<boundaries>\n{pack(payload['boundaries'])}\n</boundaries>",
-                      *([f"<earlier_attempt>\n{pack(payload['earlier'])}\n</earlier_attempt>"] if payload.get('earlier') else []), f"<request>\n{payload['task']}\n</request>", f"nonce: {payload['nonce']}"])
+    return '\n'.join([INSTRUCTION, f"<project_material>\n{wrap(payload['material'])}\n</project_material>", f"<boundaries>\n{wrap(payload['boundaries'])}\n</boundaries>",
+                      *([f"<earlier_attempt>\n{wrap(payload['earlier'])}\n</earlier_attempt>"] if payload.get('earlier') else []), f"<request>\n{payload['task']}\n</request>", f"nonce: {payload['nonce']}"])
 
 
 def validate(raw, nonce):

@@ -1,7 +1,7 @@
 """Connects reviews to the task journal and answers "where does this change stand?" without any model call."""
 import re, time
 from . import checks, decision, progress, staged
-from .evidence import Refused, digest, pack, repository, root_of
+from .evidence import Refused, digest, pack, removed_lines, repository, root_of
 from .journal import LEASE, Journal, finding_id, match_finding
 
 SIDE = {'staged': 'staged', 'changes': 'working'}
@@ -83,9 +83,11 @@ def open_issues(store, root, caller, project, scope, only=(), run='', subject=No
 
 def delivered(j, provider, payload):
     """Keep which lines a reviewer was sent, as ranges, and how many were withheld. Not the lines themselves."""
-    ev = payload.get('evidence') or {}; row = j.setdefault('packets', {}).setdefault(provider, dict(files={}, withheld={}, packets=[]))
+    ev = payload.get('evidence') or {}; row = j.setdefault('packets', {}).setdefault(provider, dict(files={}, withheld={}, removed={}, packets=[]))
+    if ev.get('also_changed'): row['notes'] = sorted(set(row.get('notes') or []) | {x['path'] for x in ev['also_changed']})
     for b in ev.get('excerpts') or ev.get('sources') or []:
-        got, gone = set(), set()
+        got, gone = set(), set(); cut = removed_lines(b.get('changes') or '')
+        if cut: row.setdefault('removed', {}).setdefault(b['path'], {})[digest(b['changes'])[:16]] = [len(cut), sum(any(w in l for w in WITHHELD) for l in cut)]          # by piece, because a later round sends the same one again
         for n, l in enumerate(b.get('lines', [])):
             if 'first' in b: no, text = b['first'] + n, l
             else:
@@ -125,14 +127,23 @@ def call(store, root, caller, j, provider, number, role, attempt, status='', sec
     except Refused: pass                                  # the task was deleted meanwhile: the review goes on, nothing is recorded
 
 
-def coverage(need, packet, changes):
+def coverage(need, packet, scope, removed=None, texts=None):
     """What of the change a reviewer did not receive. Receiving is not understanding, but not receiving is certain."""
+    if not scope: return []
     if packet is None: return ['nothing was delivered']
-    missing = []
-    for x in changes:
+    missing = []; unread, marked = getattr(scope, 'unread', {}), getattr(scope, 'marked', {}); removed = getattr(scope, 'removed', {}) | (removed or {})
+    for x in scope.changes:
         path = x['path']
-        if x['change'] == 'deleted' or path not in need: continue
+        if path in unread: missing.append(f'{path}: not sent, {unread[path]}'); continue
+        if removed.get(path):
+            sent = (packet.get('removed') or {}).get(path, {}).values(); short = removed[path] - sum(n for n, _ in sent); hidden = sum(n for _, n in sent) - getattr(scope, 'marked_removed', {}).get(path, 0)
+            if short > 0: missing.append(f'{path}: {short} removed lines not sent')
+            if hidden > 0: missing.append(f'{path}: {hidden} removed lines withheld by privacy rules')
+        if path in getattr(scope, 'notes', {}) and path not in (packet.get('notes') or []): missing.append(f'{path}: a change of permissions or line endings was not sent')
+        if x['change'] == 'deleted': continue
+        if path not in need: missing.append(f'{path}: not sent'); continue
         want = expand(need[path]); got = expand(packet['files'].get(path, [])); gone = expand(packet['withheld'].get(path, []))
+        own = {n for n, l in marked.get(path, {}).items() if n in gone and (texts or {}).get(path, [])[n - 1:n] == [l]}; gone -= own; got |= own          # the file itself says so, nothing was hidden
         if want & gone: missing.append(f'{path}: {len(want & gone)} changed lines withheld by privacy rules')
         rest = want - got - gone
         if rest: missing.append(f"{path}: changed lines {', '.join(f'{a}-{b}' if a != b else str(a) for a, b in spans(rest)[:3])} not sent")
@@ -159,13 +170,16 @@ def finished(store, root, caller, j, phase, scope=None, need=None, texts=None):
         r = latest.get(p); calls = [a for a in j['calls'] if a['provider'] == p and a.get('role', 'peer') in ('peer', 'self')]
         if r and identity:
             findings = []; told = {x['id'] for x in j.get('open_issues') or []}; own = {(x['path'], x['line']) for x in ((j['rounds'][0] if j['rounds'] else {}).get(p) or {}).get('findings', [])}
-            for f in r['findings']:
+            used = set()
+            for f in sorted(r['findings'], key=lambda f: not any(k['path'] == f['path'] and k['issue'] == f['issue'] for k in known)):          # an unchanged issue keeps its number first
                 anchor = digest(line(f['path'], f['line']))[:16] if line(f['path'], f['line']) else ''
                 item = dict(path=f['path'], line=f['line'], severity=f['severity'] if f['kind'] != 'preference' else 'low', issue=f['issue'], test=f['test'], anchor=anchor, content=(now.get(f['path']) or [0, None])[1], kind=f['kind'])
-                same, unclear = match_finding(item, known, renamed, fresh); item['id'] = same or finding_id(f['path'], anchor, f['issue']); item['alone'] = not j.get('parent') and (f['path'], f['line']) in own and item['id'] not in told
+                same, unclear = match_finding(item, [k for k in known if k['id'] not in used], renamed, fresh); item['id'] = same or finding_id(f['path'], anchor, f['issue'])
+                if item['id'] in used: item['id'] = finding_id(f['path'], f"{anchor}:{f['line']}", f['issue'])          # the same words about another line are another finding
+                used.add(item['id']); item['alone'] = not j.get('parent') and (f['path'], f['line']) in own and item['id'] not in told
                 if unclear: item['unclear'] = unclear
                 findings.append(item); known.append(item); fresh.append(item)
-            missing = coverage(need or {}, j.get('packets', {}).get(p), scope.changes if scope else [])
+            missing = coverage(need or {}, j.get('packets', {}).get(p), scope, (j.get('manifest') or {}).get('removed'), texts)
             strong = any(f['severity'] in decision.BLOCKING for f in findings); said = r.get('disposition', 'no_opinion')
             closures = [dict(id=c['id'], status=c['status'], evidence=c['evidence'][:300], content=(now.get(next((k['path'] for k in known if k['id'] == c['id']), '')) or [0, None])[1]) for c in r.get('closures', []) if any(k['id'] == c['id'] for k in known)]
             persists = any(c['status'] == 'persists' for c in closures)
@@ -205,6 +219,12 @@ def settle(store, log, run):
         if r and r['lease'] > time.time(): continue
         sent = {x['data']['reviewer'] for x in events if x['kind'] == 'call.started' and x['data'].get('review') == d['review']}; from . import room
         for p in left: room.silent(log, run, d['review'], d.get('preview') or e['id'], d.get('target') or e['id'], [p], 'stopped before an answer arrived' + (', uncertain completion' if p in sent else ''), e['kind'] == 'message', len(who) > 1)
+
+
+def asked(log, job, run=''):
+    """The assistants that really got a request in this review."""
+    run = log.current(create=False, label=run)
+    return list(dict.fromkeys(e['data']['reviewer'] for e in log.events(run) if e['kind'] == 'call.started' and e['data'].get('review') == job)) if run else []
 
 
 def unasked(j, p):

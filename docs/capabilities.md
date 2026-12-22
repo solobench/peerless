@@ -1,6 +1,6 @@
 # What was tested, and how
 
-Version 6.0.1, December 2026. Compared with 6.0.0 it also changes what is sent, how related files are chosen, blind reviews, the preview, the order of findings, the installer and what Ctrl+C does. New around it: the one-line installer, the website and the README. The live results are from 6.0.0 and were not repeated, so those changes were tested offline only. Three kinds of evidence, kept apart:
+Version 6.0.2, December 2026. **The live results are from 6.0.0 and were not repeated.** What changed since then, including the rules for when a review is finished, what is sent and what a test may read, was tested offline only. Three kinds of evidence, kept apart:
 
 - **Live**: real assistants with real accounts, on the small sample project.
 - **Offline**: automatic tests with stand-ins for the assistants. Everything else is real.
@@ -47,6 +47,21 @@ The desktop apps use the same connection as the command line programs. They were
 | `peerless learn` | Experiment, off. Offline. It never changes a review |
 | Interrupted at each step, full disk, damaged records, two windows at once | Offline |
 | Update from 5.3.0, go back, remove | Offline, with the real 5.3.0 |
+
+## How much is sent
+
+Peerless picks the changed lines and the code that uses what changed. Measured on changes in this repository:
+
+| Staged change in this repository | Changed files in full | What each reviewer gets |
+| --- | --- | --- |
+| one line in a large file | 24,119 | 2,832 |
+| three lines in each of three files | 12,550 | 5,152 |
+| 40 lines in one file | 9,134 | 4,662 |
+| a file and its test | 4,163 | 5,095 |
+| one line in a page of text | 2,541 | 2,725 |
+| a new file of 24 lines | 114 | 2,576 |
+
+Estimated tokens, one for every three bytes, with about 2,200 for the instructions included. A few tokens differ from run to run. **For small changes Peerless sends more than the files themselves.** Fewer tokens is not proof of an equally good review. Peerless names the linked files it left out, and [33 test cases](../tests/test_selection.py) check that the line a change breaks in another file still reaches the reviewer. Measure it yourself with [`tools/measure_tokens.py`](../tools/measure_tokens.py), and see your own numbers with `peerless savings`.
 
 ## Speed of the local check
 
