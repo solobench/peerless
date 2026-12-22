@@ -2,7 +2,7 @@
 
 ![Two reviewers disagree, two fixes are compared, one test decides, and the final staged version is checked](media/disagreement.gif)
 
-This takes 55 seconds and comes from one run of the offline example. **Reviewers and builders are simulated.** The files, tests, comparison and decision are real. The text below is the transcript of the same run, made by `tools/media/second.py`.
+This takes 55 seconds and comes from one run of the offline example. **Reviewers and builders are simulated.** The files, tests, comparison and decision are real. The text below is the transcript of the same run, made by `tools/media/second.py`. It was recorded before the last changes in 6.0.1, so today the order and some words differ.
 
 ## 1. Two independent answers
 

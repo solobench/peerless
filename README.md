@@ -65,7 +65,7 @@ Every token you send counts against your plan. Peerless picks the changed lines 
 | one line in a page of text | 2,156 | 2,718 |
 | a new file of 24 lines | 114 | 2,558 |
 
-Estimated tokens, one for every three bytes, with the instructions of about 2,400 included. **For small files Peerless sends more than the files themselves.** The gain comes with large ones. Fewer tokens is not proof of an equally good review. Peerless names the linked files it left out, and [33 test cases](tests/test_selection.py) check that the line a change breaks in another file still reaches the reviewer. Measure it yourself with [`tools/measure_tokens.py`](tools/measure_tokens.py), and see your own numbers with `peerless savings`.
+Estimated tokens, one for every three bytes, with about 2,200 for the instructions included. **For small files Peerless sends more than the files themselves.** The gain comes with large ones. Fewer tokens is not proof of an equally good review. Peerless names the linked files it left out, and [33 test cases](tests/test_selection.py) check that the line a change breaks in another file still reaches the reviewer. Measure it yourself with [`tools/measure_tokens.py`](tools/measure_tokens.py), and see your own numbers with `peerless savings`.
 
 ## Install
 

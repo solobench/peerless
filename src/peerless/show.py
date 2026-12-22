@@ -140,7 +140,7 @@ def check(r, on=None):
 def preview(p, on=None, w=None):
     on = color() if on is None else on; w = w or width()
     out = [paint('Nothing has been sent yet', '1', on), wrap(f"Scope: {p['scope_text']}", w=w)]
-    for x in p['files'][:12]: out.append(f"  {x['change']:9} {x['path']}" + (f"  ({x['lines']} changed lines)" if x.get('lines') else ''))
+    for x in p['files'][:12]: out.append(f"  {x['change']:9} {x['path']}" + (f"  ({x['lines']} changed line{'' if x['lines'] == 1 else 's'})" if x.get('lines') else ''))
     if len(p['files']) > 12: out.append(f"  and {len(p['files']) - 12} more")
     for o in p['omitted'][:6]: out.append(wrap(f"not sent: {o.get('path') or str(o.get('count')) + ' files'}, {o['reason']}", '    ', w, '  '))
     out.append('')

@@ -11,12 +11,21 @@ In a terminal you see this first, and it waits for your yes:
 ```console
 Nothing has been sent yet
 Scope: staged changes in this folder. The working copy is not sent
-  modified  invites/expiry.py  (1 changed lines)
+  modified  invites/expiry.py  (1 changed line)
 
-  Codex   gpt-6.2-sol  about 1,357 tokens of input
-  Gemini  gemini-4-neon-medium  about 1,355 tokens of input
-Goes to: Codex (OpenAI) and Gemini (Google). Planned calls: 2, at most 5. Cost: uses your existing
-subscription or plan for each assistant, price unknown
+  Codex   gpt-6.2-sol  about 2,192 tokens
+          why: installed here; its everyday model, for an ordinary request, medium effort
+  Gemini  gemini-4-neon-medium  about 2,190 tokens
+          why: installed here; its everyday model, for an ordinary request, medium effort
+Goes to: Codex (OpenAI) and Gemini (Google). Planned calls: 2, at most 5. Cost: uses your
+existing subscription or plan for each assistant, price unknown
+Protection: each reviewer runs without tools, files or shell. It gets your question, lines
+from the files above and from related files, some other file paths of this folder, and open
+findings. Recognised secrets are replaced. What the provider keeps is up to the provider
+Size: about 2,192 tokens each, instructions included. The changed files in full would be
+about 37, so nothing is saved this time. Estimates.
+
+Next  type y to send this, or press Enter to send nothing
 ```
 
 If the files change between the preview and your yes, you get a new preview.

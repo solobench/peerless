@@ -38,7 +38,7 @@ Three things stay separate: who answered for which version, whether that is the 
 
 ## One review
 
-1. The question and the changed files decide how many reviewers and which size of model. You can name them yourself.
+1. The wording of your question decides which size of model. You can name the reviewers and the model yourself.
 2. The changed lines come first, then what they depend on. What does not fit is listed, and a required line that is missing makes the review partial.
 3. Reviewers answer independently, in a fixed form, with file and line. An answer that points to lines they were not shown is dropped.
 4. Another round happens only for an open question. Agreement, repetition and the limit end it.

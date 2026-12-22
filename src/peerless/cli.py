@@ -303,7 +303,7 @@ def main():
         elif cmd=='usage':out=s.usage(args.root,args.caller)
         elif cmd=='savings':
             from . import savings,show,decision
-            out=savings.report(s,args.root,args.caller,args.days)
+            out=savings.report(s,P(args.root).resolve(),args.caller,args.days)
             if not args.json:print(savings.text(out,decision.name,show.wrap));return
         elif cmd in ('history','export','forget'):out=s.history(args.root,args.caller,cmd)
         elif cmd in ('status','result','cancel'):out=s.view(args.root,args.caller,args.job,'detail' if getattr(args,'detail',False) else cmd)

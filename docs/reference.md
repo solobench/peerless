@@ -20,7 +20,7 @@ In an assistant, name the files: "Ask both to check `src/view.tsx` and `out/prev
 | --- | --- | --- | --- |
 | Finding and reading | small | Haiku | Hydrogen |
 | Normal review | medium | Sonnet | Neon |
-| Hard or risky change | large | Opus | Neon |
+| Request that reads as high-impact | large | Opus | Neon |
 
 Peerless reads the list of models from the installed programs and chooses the newest of each size. `peerless models` shows it. For one review you can pick one of these with `--model codex=ID` and `--effort codex=high`. To use a model that is not in this table, put its name in `~/.peerless/models.json`. The strongest effort is extra high. Peerless never switches to a paid interface on its own.
 

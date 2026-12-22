@@ -1,5 +1,5 @@
 """What was sent, next to the whole files. Low rather than high, and honest when nothing was saved."""
-import json, time, unittest
+import json, os, subprocess, sys, time, unittest
 from peerless import commands, decision, engine, savings, show
 from test_staged import BAD, Repo
 
@@ -47,6 +47,11 @@ class Savings(Repo):
         def ad(p_, payload, n, c, *a): sent.append(savings.tokens(peers.prompt(payload, n, c))) if n == 1 else None; return dict(status='ok', actual_model='x'), None
         engine.run(self.s, self.r, 'claude', q['job'], q['owner'], ad); said = [r['tokens'] for r in p['reviewers']]
         self.assertTrue(sent); self.assertLessEqual(abs(max(sent) - max(said)), 12, (sent, said))
+
+    def test_the_command_works_as_it_is_written_everywhere(self):
+        env = os.environ | dict(PYTHONPATH=os.path.dirname(os.path.dirname(os.path.abspath(savings.__file__))), PEERLESS_STATE=str(self.s.state if hasattr(self.s, 'state') else self.t / 'state'))
+        for words in ([], ['--days', '7'], ['--json'], ['.'], [str(self.r)]):
+            r = subprocess.run([sys.executable, '-B', '-c', 'from peerless.cli import run_cli; run_cli()', 'savings', *words], cwd=self.r, capture_output=True, text=True, env=env); self.assertEqual((r.returncode, r.stderr), (0, ''), words); self.assertTrue(r.stdout.strip())
 
     def test_forget_also_deletes_what_a_preview_noted(self):
         self.stage_bug(); commands.plan_review(self.s, self.r, 'claude', ['codex'], 'staged', commands.DEFAULT_TASK); count = lambda: self.s_rows()

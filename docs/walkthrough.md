@@ -15,7 +15,7 @@ $ git diff --cached -U0 invites/expiry.py
   -    return now < expiry
   +    return now <= expiry
 $ peerless test "…" --save deadline --scope working
-  PASSED  deadline  on the working files, 0.07 s
+  PASSED  deadline  on the working files, 0.08 s
     macOS sandbox, no network. Your own files were not touched.
 $ peerless test deadline
   FAILED  deadline  on the staged files, 0.07 s
@@ -37,12 +37,13 @@ $ peerless review --yes --with codex,gemini
   deadline failed on staged version B. Codex and Gemini saw version B.
   Staged and working files differ: invites/expiry.py. This is about what is staged.
 
+    Not confirmed yet (1)
     - F-94b18f: An invitation is still accepted exactly at its deadline
-      (invites/expiry.py:5)
+      (invites/expiry.py:5). One reviewer only
     - deadline fails on version B
 
   Next  Fix the failing check, stage the fix, then: peerless test
-  Scope: staged changes in this folder, 1 file, seen 21:29:52. Excerpts were sent to
+  Scope: staged changes in this folder, 1 file, seen 16:44:17. Excerpts were sent to
   Codex and Gemini.
 ```
 
@@ -60,13 +61,14 @@ $ peerless status
   deadline passed on staged version C. Codex and Gemini saw version B.
   Changed since the last review: invites/expiry.py
 
+    Not confirmed yet (1)
+    - F-94b18f was reported earlier and nobody independent has closed it. Still
+      happens? no check is linked to it. One reviewer only
     - Codex saw version B, not C
     - Gemini saw version B, not C
-    - F-94b18f was reported earlier and nobody independent has closed it. Still
-      happens? no check is linked to it
 
   Next  peerless review     preview the new version and ask again
-  Scope: staged changes in this folder, 1 file, seen 21:29:53. Local check, nothing
+  Scope: staged changes in this folder, 1 file, seen 16:44:18. Local check, nothing
   was sent.
 ```
 
@@ -86,7 +88,7 @@ $ peerless review --yes --with codex,gemini
       completion
 
   Next  peerless review     preview the new version and ask again
-  Scope: staged changes in this folder, 1 file, seen 21:29:56. Excerpts were sent to
+  Scope: staged changes in this folder, 1 file, seen 16:44:22. Excerpts were sent to
   Codex and Gemini.
 ```
 
@@ -103,7 +105,7 @@ $ peerless check
 
   Next  git commit     this version was reviewed. A later edit, hook or other folder is not
         covered
-  Scope: staged changes in this folder, 1 file, seen 21:29:58. Local check, nothing
+  Scope: staged changes in this folder, 1 file, seen 16:44:26. Local check, nothing
   was sent.
 ```
 

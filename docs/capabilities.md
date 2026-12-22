@@ -1,6 +1,6 @@
 # What was tested, and how
 
-Version 6.0.1, December 2026. The program differs from 6.0.0 only in how Ctrl+C is handled and in how long a silent review may take on a busy computer. New around it: the one-line installer, the website and the README. The live results are from 6.0.0 and were not repeated. Three kinds of evidence, kept apart:
+Version 6.0.1, December 2026. Compared with 6.0.0 it also changes what is sent, how related files are chosen, blind reviews, the preview, the order of findings, the installer and what Ctrl+C does. New around it: the one-line installer, the website and the README. The live results are from 6.0.0 and were not repeated, so those changes were tested offline only. Three kinds of evidence, kept apart:
 
 - **Live**: real assistants with real accounts, on the small sample project.
 - **Offline**: automatic tests with stand-ins for the assistants. Everything else is real.
