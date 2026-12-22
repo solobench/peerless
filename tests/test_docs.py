@@ -26,7 +26,7 @@ def commands(text):
 def parses(line):
     real = argparse.ArgumentParser.parse_args
     def stop(self, *a, **k): real(self, *a, **k); raise Parsed
-    with patch.object(sys, 'argv', ['peerless', *shlex.split(line.replace('"..."', '"x"'))]), patch.object(argparse.ArgumentParser, 'parse_args', stop), patch.object(argparse.ArgumentParser, 'exit', lambda *a: None), patch.object(argparse.ArgumentParser, 'error', lambda self, m: (_ for _ in ()).throw(ValueError(m))), patch('builtins.print'):
+    with patch.object(sys, 'argv', ['peerless', *shlex.split(line.replace('"..."', '"x"'))]), patch.object(argparse.ArgumentParser, 'parse_args', stop), patch.object(argparse.ArgumentParser, 'exit', lambda *a: None), patch.object(cli.Parser, 'error', lambda self, m: (_ for _ in ()).throw(ValueError(m))), patch('builtins.print'):
         try: cli.main()
         except Parsed: return ''
         except ValueError as e: return str(e)
