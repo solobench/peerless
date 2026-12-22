@@ -76,7 +76,7 @@ def compile_packet(task,route,m,ev,caller,participants,proposal_data=None):
     goals={f'g{i+1}':dict(requirement=v,contracts=contracts,source=paths,tests=tests) for i,v in enumerate(sentences[:8])}
     if len(sentences)>8:goals['g8']['requirement']=' '.join(sentences[7:])
     ordered=[caller]+[p for p in participants if p!=caller]
-    briefs={};seed=int(m['snapshot'][:6],16)%3
+    left=sum(len(m.get('selection',{}).get(k) or []) for k in ('left_out','unused'));briefs={};seed=int(m['snapshot'][:6],16)%3
     for pos,p in enumerate(ordered):
         focus=FOCUS[(seed+pos)%3]
         if pos==1:focus+=' Check evidence overlooked by the plan.'
@@ -91,12 +91,13 @@ def compile_packet(task,route,m,ev,caller,participants,proposal_data=None):
         selected=list(dict.fromkeys(selected))
         briefs[p]=dict(focus=focus,shared=base,selected=selected,omitted=len(ids)-len(selected),
                        role='coordinator' if p==caller else 'peer',snapshot=m['snapshot'],
-                       constraints='Read only. Verify the exact question independently. Cite missing context by path and line. Stop after one structured answer.')
+                       constraints='Read only. Verify the exact question independently. Cite missing context by path and line. Stop after one structured answer.',**({'left_out':left} if left else {}))
     return dict(briefs=briefs,catalog=catalog,blocks=ids,goals=goals,shared=base,optional=optional)
 
 def deliver(compiled,p,ev):
     desc=compiled['briefs'][p]
-    return dict(brief={k:desc[k] for k in ('snapshot','focus','constraints','omitted')},
+    return dict(brief={k:desc[k] for k in ('snapshot','focus','constraints','omitted','left_out') if k in desc},          # so that nobody thinks it saw every linked file
+               
                 evidence=ev|dict(excerpts=[compiled['blocks'][k] for k in desc['selected']]))
 
 def planning_input(task,route,compiled):
