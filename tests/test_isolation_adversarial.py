@@ -143,10 +143,14 @@ class BlindAndSettings(Base):
     def test_blind_reviews_get_no_earlier_results_and_follow_ups_stay_blind(self):
         self.op(self.a, 'handoff', provider='codex', task='HANDMARK look at quote', paths=['quote.py'])
         self.sent(self.a)                                                              # an ordinary review leaves check results
-        out, _ = self.sent(self.a, 'Ask both to review the boundary once more')
-        self.assertIn('Previous static checks', json.dumps(out[0][2]))                 # control: normally they are reused
-        out, job = self.sent(self.a, 'Ask Codex for a blind review of the boundary', participation='auto')
+        out, _ = self.sent(self.a, 'Ask both to review the boundary once more', memory='facts')
+        self.assertIn('Previous static checks', json.dumps(out[0][2]))                 # control: with project memory they are reused
+        self.assertIn('HANDMARK', json.dumps(out[0][2]))
+        out, _ = self.sent(self.a, 'Ask both to review the boundary again')                 # nobody asked for project memory
         self.assertNotIn('Previous static checks', json.dumps(out)); self.assertNotIn('HANDMARK', json.dumps(out))
+        for memory in ('auto', 'facts', 'full'):                                             # and blind wins over a setting
+            out, job = self.sent(self.a, 'Ask Codex for a blind review of the boundary', participation='auto', memory=memory)
+            self.assertNotIn('Previous static checks', json.dumps(out)); self.assertNotIn('HANDMARK', json.dumps(out))
         out, _ = self.sent(self.a, 'Ask Codex one more question about the boundary', parent=job, participation='auto')
         self.assertTrue(out); self.assertNotIn('HANDMARK', json.dumps(out))
 

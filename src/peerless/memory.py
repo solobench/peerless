@@ -150,12 +150,12 @@ def packet(ev,m,texts,nodes,deps,invalid,task,target,critical=False,previous=Non
     changes={k for k,v in m['files'].items() if v['state'] and v['state']!=['file']}
     if previous is not None:changes={k for k,v in m['files'].items() if v!=previous.get(k)}
     related={k for k,v in deps.items() if changes&v}|{d for k in changes for d in deps.get(k,())}
-    narrow_to=None
+    narrow_to=None;unused=[]
     if change and previous is None and not critical and changes and any(b.get('changes') for b in ev['excerpts']):
         # A review of a change is about the change. A file that imports the changed one without using what changed only costs tokens and attention.
-        using=users(changed_names(ev,texts,changes),texts,related)
+        every=related&set(texts);using=users(changed_names(ev,texts,changes),texts,related)
         related=using or set(sorted(related,key=lambda k:(bool(PROSE.search(k)),len(texts.get(k,())),k))[:3])
-        narrow_to=changes|related
+        narrow_to=changes|related;unused=sorted(every-narrow_to)
     priority=changes|related
     if critical:priority|={k for k,v in deps.items() if v&related}
     priority&=set(texts)
@@ -212,7 +212,7 @@ def packet(ev,m,texts,nodes,deps,invalid,task,target,critical=False,previous=Non
             if arr and arr[-1][1]+1==i:arr[-1][1]=i
             else:arr.append([i,i])
     m['ranges']=ranges
-    m['selection']=dict(related=sorted(related)[:40],target=target,focused_bytes=len(pack(chosen).encode()),original_bytes=len(pack(ev).encode()),omitted_blocks=len(blocks)-len(chosen),**({'left_out':left} if left else {}),**({'shared':sorted(shared)} if shared else {}))
+    m['selection']=dict(related=sorted(related)[:40],target=target,focused_bytes=len(pack(chosen).encode()),original_bytes=len(pack(ev).encode()),omitted_blocks=len(blocks)-len(chosen),**({'left_out':left} if left else {}),**({'unused':unused} if unused else {}),**({'shared':sorted(shared)} if shared else {}))
     if chosen==ev['excerpts']:return ev
     return dict(excerpts=chosen,inventory=ev['inventory'],plan='contracts/tests/callers')
 

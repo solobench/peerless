@@ -215,7 +215,7 @@ class Store:
                 calls=[],events=[['queued',now]],rounds=[],checks=[],missing=[],decisions=[],dismissed=[],unresolved=[],
                 skipped=skipped)
             # Project-folder memory for reviewers: only when it was asked for. Nothing beyond the preview goes out by itself.
-            level=lifecycle.memory_level(task,memory)
+            level='none' if blind else lifecycle.memory_level(task,memory)
             if parent and prior.get('memory')=='none':level='none'         # a follow-up never shares more than its review did
             data.update(blind=blind,open_issues=issues,focus=list(focus),authors=list(authors),subject=subject,expect=expect)
             data['whole_tokens']=size
@@ -635,6 +635,8 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
         ev=memory.packet(ev,m,texts,nodes,deps,invalid,task,j['envelope'][0],route['impact']=='critical',old,parent['manifest'].get('line_digests',{}) if parent else {},planner=planner,change=j['scope'] in ('staged','changes','candidate'))
         left=m['selection'].get('left_out') or []
         if left:j['notices'].append(f"{len(left)} related files did not fit and were not shown: {', '.join(left[:5])}{' …' if len(left)>5 else ''}")
+        unused=m['selection'].get('unused') or []
+        if unused:j['notices'].append(f"{len(unused)} files are linked to the change but do not seem to use what changed, and were not shown: {', '.join(unused[:5])}{' …' if len(unused)>5 else ''}")
         if parent and not j['recheck']:
             ev['previous_claims']=[dict(path=f['path'],line=f['line'],issue=f['issue'][:140]) for f in parent.get('findings',[])[:4]]
         m['line_digests']={k:[digest(x)[:16] for x in texts[k]] for k in m['ranges'] if k in texts and len(texts[k])<=3000}
