@@ -58,7 +58,7 @@ class ProjectMemory(unittest.TestCase):
             self.assertEqual(life.memory_level(task), 'none', task)
         self.assertEqual(life.memory_level('Review with full project memory'), 'full')
         self.assertEqual(life.memory_level('Review it with project memory'), 'facts')
-        for task in ('Review the boundary', 'Free all memory on exit', 'Export invoices with notes', 'A page with history', 'Use the full memory of the device'):          # about the code, not a request to send more
+        for task in ('Review the boundary', 'Free all memory on exit', 'Export invoices with notes', 'A page with history', 'Fix the crash with project memory pressure', 'The page with project notes sidebar', 'Use the full memory of the device'):          # about the code, not a request to send more
             self.assertEqual(life.memory_level(task), 'none', task)
 
     def test_renamed_files_are_listed_once_with_the_real_name(self):

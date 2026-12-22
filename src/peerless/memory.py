@@ -109,33 +109,52 @@ def tighten(blocks,core,nodes,texts,limit):
     return must,sorted({b['path'] for b in blocks}-shown)
 
 COMMON={'self','none','true','false','return','from','import','with','test','tests','index','main','init','name','data','value','path','text','line','type','args','file','list','dict'}
-def changed_names(ev,nodes,texts,changes):
-    """What the change is about: the function or class around every changed line, and names that are defined on it."""
+NAMED=re.compile(r'\b(?:def|class|function|func|fn|interface|struct|enum|trait|type|module)\s+(\w+)|^\s*(?:(?:public|private|protected|static|async|export|get|set)\s+)*(\w+)\s*\([^;]*\)\s*\{\s*$|\b(?:const|let|var)\s+(\w+)\s*=\s*(?:async\s*)?(?:function|\()')
+PROSE=re.compile(r'(?i)\.(?:md|markdown|rst|txt|adoc|html?|css|scss|svg)$')
+def around(lines,at):
+    """Names of the functions and classes that enclose a line, innermost first, by indentation. None for a line at the top."""
+    if not 1<=at<=len(lines):return []
+    depth=lambda l:len(l)-len(l.lstrip());i=at-1
+    while i>0 and not lines[i].strip():i-=1
+    level=depth(lines[i])+(1 if NAMED.search(lines[i]) else 0);out=[]
+    for l in reversed(lines[:i+1]):
+        if l.strip() and depth(l)<level:
+            m=NAMED.search(l);level=depth(l)
+            if m:out.append(next(x for x in m.groups() if x))
+        if not level:break
+    return out
+def changed_names(ev,texts,changes):
+    """What the change is about: the function and class around every changed line, and names that are defined on it, before or after."""
     names=set()
     for b in ev['excerpts']:
         k=b['path'];at=0
-        if k not in changes or k not in nodes:continue
+        if k not in changes:continue
         for l in (b.get('changes') or '').split('\n'):
             m=re.match(r'@@ .*?\+(\d+)',l)
             if m:at=int(m[1]);continue
-            if l[:1] in '+-' and l[:3] not in ('+++','---'):
-                around=[(line,name) for name,line in nodes[k]['defs'].items() if line<=at]
-                if around:names.add(max(around)[1].rsplit('.',1)[-1])
-                names.update(re.findall(r'\b(?:def|class|function|func|interface|struct|const|let|var|type|enum)\s+(\w{4,})',l));names.update(re.findall(r'\b([A-Za-z_]\w{3,})\b(?=[\w\s,]*(?<![=!<>])=(?!=))',l[1:]))
+            if l[:1] in ('+','-') and l[:3] not in ('+++','---'):
+                names.update(around(texts.get(k,[]),at)[:2]);code=l[1:].split('#')[0].split('//')[0]
+                m=NAMED.search(code);names.update([next(x for x in m.groups() if x)] if m else [])
+                names.update(re.findall(r'[A-Za-z_]\w+',code.split('=')[0]) if re.match(r'\s*(?:(?:export|const|let|var|final|static|public|private)\s+)*[\w.,: \[\]]+=(?!=)',code) else [])
+                names.update(re.findall(r'["\']([A-Za-z_][\w.-]{3,40})["\']\s*:',code))          # a key in a dictionary or a settings file
             if l[:1]!='-':at+=1
     return {x for x in names if len(x)>3 and x.lower() not in COMMON}
+def users(names,texts,paths):
+    """Those files that use one of the names. A page of text only counts when it writes the name as code."""
+    if not names:return set()
+    some='|'.join(map(re.escape,sorted(names)));code=re.compile(r'\b(?:'+some+r')\b');prose=re.compile(r'`[^`\n]*\b(?:'+some+r')\b[^`\n]*`')
+    return {k for k in paths if k in texts and (prose if PROSE.search(k) else code).search('\n'.join(texts[k]))}
 
-def packet(ev,m,texts,nodes,deps,invalid,task,target,critical=False,previous=None,prior_hashes=None,planner=None):
+def packet(ev,m,texts,nodes,deps,invalid,task,target,critical=False,previous=None,prior_hashes=None,planner=None,change=False):
     """Prioritize contracts, assertions and changed lines, including a second local caller traversal."""
     changes={k for k,v in m['files'].items() if v['state'] and v['state']!=['file']}
     if previous is not None:changes={k for k,v in m['files'].items() if v!=previous.get(k)}
     related={k for k,v in deps.items() if changes&v}|{d for k in changes for d in deps.get(k,())}
     narrow_to=None
-    if previous is None and not critical and changes and any(b.get('changes') for b in ev['excerpts']):
+    if change and previous is None and not critical and changes and any(b.get('changes') for b in ev['excerpts']):
         # A review of a change is about the change. A file that imports the changed one without using what changed only costs tokens and attention.
-        named=changed_names(ev,nodes,texts,changes);rx=re.compile(r'\b(?:'+'|'.join(map(re.escape,sorted(named)))+r')\b') if named else None
-        using={k for k in texts if rx and rx.search('\n'.join(texts[k]))}
-        related=(related&using) if related&using else set(sorted(related,key=lambda k:(len(texts.get(k,())),k))[:3])
+        using=users(changed_names(ev,texts,changes),texts,related)
+        related=using or set(sorted(related,key=lambda k:(bool(PROSE.search(k)),len(texts.get(k,())),k))[:3])
         narrow_to=changes|related
     priority=changes|related
     if critical:priority|={k for k,v in deps.items() if v&related}

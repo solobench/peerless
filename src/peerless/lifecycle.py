@@ -242,6 +242,9 @@ CATEGORIES={'instruction','architecture','component','decision','rejected','task
 SHARED={'instruction','architecture','component','decision','rejected','defect','evidence'}
 FACT_KINDS=('handoff',)     # default facts: open handoffs plus activity and changes; notes and decisions only with full memory
 AI_TRAILERS={'claude':'claude','anthropic':'claude','codex':'codex','openai':'codex','chatgpt':'codex','gemini':'antigravity','antigravity':'antigravity','google':'antigravity'}
+def asks_blind(task):
+    """A blind review was asked for in words. Text about blind users is not that."""
+    return bool(re.search(r"\bblind\b(?!\s+(?:users?|people|persons?|readers?|visitors?|customers?))|\bfresh eyes\b",task or '',re.I))
 def memory_level(task,requested='auto'):
     """'none' unless the user asks: 'facts' and 'full' add recent commit messages, names of changed files and notes to what is sent.
     A request may ask in words, but only by naming project memory. "Free all memory on exit" is about the code."""
@@ -250,7 +253,7 @@ def memory_level(task,requested='auto'):
     text=(task or '').lower()
     # Exclusions win: "blind review, without the full project memory" must never share more.
     if re.search(r'\bblind\b|\bfresh eyes\b|\b(?:without|no|not|exclude|excluding|ignore|skip)\b[^.;]{0,30}\b(?:memory|decisions|notes)\b',text):return 'none'
-    m=re.search(r'\bwith (?:the |our |all )?(full |complete )?(?:peerless )?project (memory|decisions|notes)\b',text)
+    m=re.search(r'\bwith (?:the |our |all )?(full |complete )?(?:peerless )?project (memory|decisions|notes)(?=\s*(?:[.,;:!?)]|$))',text)          # and nothing after it: 'the page with project notes sidebar' is about the code
     return 'none' if not m else 'full' if m[1] or m[2]!='memory' else 'facts'
 FACT_BYTES=2400
 def fit_facts(facts,limit=FACT_BYTES):

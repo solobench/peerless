@@ -18,6 +18,7 @@ FROM="${PEERLESS_FROM:-https://github.com/hcheckpoint007-coder/peerless/releases
 stop() { printf '%s\n' "$*" >&2; exit 1; }
 
 main() {
+  [ $# -le 1 ] || stop "Use demo, no-hosts, or nothing, and only one of them. Nothing was installed."
   want="${1:-install}"
   [ "$(id -u)" != 0 ] || stop "Run this without sudo. Peerless installs only for you and needs no administrator."
   case "$want" in demo|install|no-hosts) ;; *) stop "Use demo, no-hosts, or nothing." ;; esac
@@ -30,7 +31,8 @@ main() {
   name="peerless-$VERSION-macos-$arch"
 
   # The demo and every review read Git. Without Apple's command line tools /usr/bin/git only opens a dialog.
-  xcode-select -p >/dev/null 2>&1 || stop "Peerless needs Git. Install Apple's command line tools first with: xcode-select --install"
+  xcode-select -p >/dev/null 2>&1 || stop "Peerless needs Apple's Git (/usr/bin/git), even if you have another one. Install it with: xcode-select --install"
+  /usr/bin/git --version >/dev/null 2>&1 || stop "Apple's Git does not start. To see why, run: /usr/bin/git --version"
 
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/peerless-get.XXXXXX")"
   trap 'rm -rf "$tmp"' EXIT

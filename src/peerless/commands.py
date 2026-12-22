@@ -104,7 +104,7 @@ def emit(args, data, text):
     print(json.dumps(data, ensure_ascii=False, indent=2) if args.json or text is None else text)
 
 
-def plan_review(store, root, caller, chosen, side, task, models=None, efforts=None, focus=(), run='', named=False, author=''):
+def plan_review(store, root, caller, chosen, side, task, models=None, efforts=None, focus=(), run='', named=False, author='', blind=False):
     """What a review would send, to whom, and at most how many calls. No network and no model."""
     from . import brief, peers
     scope = {'staged': 'staged', 'working': 'changes'}[side]; now = track.observe(root, store.settings(root), side)
@@ -114,13 +114,14 @@ def plan_review(store, root, caller, chosen, side, task, models=None, efforts=No
     ready = peers.available(store.settings(root)); known = brief.cache(); ask = [r for r in chosen if not ready.get(r) and not (known.get(r) or {}).get('models')]
     if ask and not demo_profile():          # the first time on this computer
         print(f"Asking {decision.join(decision.name(r) for r in ask)} once which models are available. Nothing from your project is sent.", file=sys.stderr); registry.read(providers=ask)
-    solo = chosen == [caller]; peer = chosen[0] if len(chosen) == 1 and not solo else ''; p = brief.preview(root, caller, task, 'standard' if len(chosen) > 1 else 'quick' if focus else 'auto', scope, peer, False, False, 'both' if len(chosen) > 1 else 'single', models, efforts)
+    with store.db() as db: project = store.bind(db, root, caller)['project']
+    issues = [] if blind else track.open_issues(store, root, caller, project, scope, only=focus, run=run)
+    solo = chosen == [caller]; peer = chosen[0] if len(chosen) == 1 and not solo else ''; p = brief.preview(root, caller, task, 'standard' if len(chosen) > 1 else 'quick' if focus else 'auto', scope, peer, False, False, 'both' if len(chosen) > 1 else 'single', models, efforts, issues, store)
     here = peers.available(store.settings(root)); rows = []
     for r in chosen:
         x = p['participants'].get(r, {}); problem = here.get(r) or x.get('blocked') or ''
         rows.append(dict(reviewer=r, solo=solo, model=x.get('model'), effort=x.get('effort'), tokens=x.get('estimated_initial_input', 0), problem=problem, why=savings.why(r, dict(x, model=None if (models or {}).get(r) else x.get('model')), p['routing'], decision.name, solo, named, author)))
-    with store.db() as db: project = store.bind(db, root, caller)['project']
-    issues = track.open_issues(store, root, caller, project, scope, only=focus, run=run); rounds = min(p['envelope'][2], store.settings(root)['calls']); lines = {}
+    rounds = len(chosen) if blind else min(p['envelope'][2], store.settings(root)['calls']); lines = {}
     if side == 'staged':
         from . import staged
         with staged.View(root, store.settings(root)) as v: lines = {k: sum(b - a + 1 for a, b in s) for k, s in v.lines.items()}; omitted = v.describe()['omitted']
@@ -245,7 +246,7 @@ def perform(args, store):
         else: task = DEFAULT_TASK + (f' Purpose of the change: {args.about}' if args.about else '')
         if scrub(task)[1]: raise Refused('the description looks like it contains private data')
         before = track.standing(store, root, caller, side, args.run)
-        p = plan_review(store, root, caller, chosen, side, task, ids(args.model), ids(args.effort), focus, args.run, named=bool(getattr(args, 'reviewers', '')), author=host() or (who(args.author)[0] if getattr(args, 'author', '') else ''))
+        p = plan_review(store, root, caller, chosen, side, task, ids(args.model), ids(args.effort), focus, args.run, named=bool(getattr(args, 'reviewers', '')), author=host() or (who(args.author)[0] if getattr(args, 'author', '') else ''), blind=bool(getattr(args, 'blind', False)))
         again = f"peerless {name}{' ' + ' '.join(args.ids) if name == 'recheck' and args.ids else ''}{' --scope working' if side == 'working' else ''}{' --with ' + args.reviewers if args.reviewers else ''} --yes"; p['confirm'] = again
         if all(r['problem'] for r in p['reviewers']): raise Refused('no reviewer is available: ' + '; '.join(f"{decision.name(r['reviewer'])} {r['problem']}" for r in p['reviewers']) + '. See: peerless setup')
         why = rounds.enough(before['progress'], before, chosen)

@@ -38,6 +38,11 @@ class Confirmed(unittest.TestCase):
         self.assertEqual(self.proof(self.said(both[0], ('local', 'adapter', True))), {'F-1': 'one'})          # nobody knows which model that is
         self.assertEqual(self.proof(self.said(*both), at=B), {'F-1': 'one'})          # about an earlier version
 
+    def test_two_bugs_on_one_line_stay_two(self):
+        from peerless.journal import match_finding
+        first = dict(id='F-a', path='a.py', line=3, issue='Boundary comparison accepts expired tokens', anchor='x'); other = dict(path='a.py', line=3, issue='Timezone naive datetimes crash the parser', anchor='x'); same = dict(other, issue='The comparison accepts expired tokens at the boundary')
+        self.assertEqual(match_finding(other, [first], None, [first])[0], ''); self.assertEqual(match_finding(same, [first], None, [first])[0], 'F-a'); self.assertEqual(match_finding(other, [first])[0], 'F-a')          # from an earlier round the line still helps
+
     def test_a_check_decides(self):
         one = lambda: self.said(('codex', 'OpenAI', True)); self.assertEqual(self.proof(one().test(A, 'failed', covers=['F-1'])), {'F-1': 'test'})
         both = self.said(('codex', 'OpenAI', True), ('antigravity', 'Google', True)); self.assertEqual(self.proof(both.test(A, 'passed', covers=['F-1'])), {'F-1': 'one'})          # two said so, and its check passes

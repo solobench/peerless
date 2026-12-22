@@ -1,5 +1,5 @@
 """Installing: a stop in the middle, unusual home folders, wrong options and sudo. Offline, in throwaway homes."""
-import os, shutil, signal, subprocess, sys, tempfile, unittest
+import json, os, shutil, signal, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 from peerless import __version__, install
@@ -47,6 +47,29 @@ class Stopped(Base):
         self.addCleanup(signal.signal, signal.SIGHUP, signal.signal(signal.SIGHUP, signal.SIG_IGN)); put = install.put          # as under nohup
         def write(*a): put(*a); os.kill(os.getpid(), signal.SIGHUP)
         with patch.object(install, 'put', write): self.assertTrue(install.manage(self.h, 'install')['enabled'])
+
+    def test_a_signal_after_the_last_step_does_not_deny_the_installation(self):
+        def arrive(*_): raise KeyboardInterrupt
+        self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, arrive)); real = install.registered; hosts = []
+        def last(h, p): hosts.append(p); os.kill(os.getpid(), signal.SIGINT); return real(h, p)          # the check after the last file
+        with patch.object(install, 'registered', last), patch.object(install, 'present', lambda h, p: p == 'claude'): self.assertTrue(install.manage(self.h, 'install')['enabled'])
+        self.assertEqual((hosts, self.links()[0]), (['claude'], 'releases/' + __version__))
+
+    def test_an_older_release_that_hangs_leaves_this_version_active(self):
+        (self.b / 'releases/4.9.0/peerless/install.py').touch(); (self.b / 'runtime/bin').mkdir(parents=True); (self.b / 'runtime/bin/python').touch(); install.manage(self.h, 'install')
+        for hangs in ('uninstall', 'install'):
+            ran = []
+            def program(a, hangs=hangs, ran=ran, **k):
+                ran.append(a[-1])
+                if a[-1] == hangs and ran.count(hangs) == 1: raise subprocess.TimeoutExpired(a, 120)
+                return subprocess.CompletedProcess(a, 0, '', '')
+            with patch.object(subprocess, 'run', program), self.assertRaises(install.Refused) as e: install.manage(self.h, 'rollback')
+            self.assertEqual(ran[-1], 'install'); self.assertIn('this version is active again', str(e.exception))
+
+    def test_a_moved_program_folder_registers_the_launcher_that_exists(self):
+        with patch.dict(os.environ, {'PEERLESS_HOME': str(self.h / 'elsewhere')}):
+            wrong = str(self.h / 'elsewhere/bin/peerless'); right = str(self.h / '.peerless/bin/peerless'); entry = install.entry(self.h, 'claude'); self.assertEqual(entry['command'], right)
+            old = json.dumps({'mcpServers': {'peerless': entry | {'command': wrong}}}).encode(); self.assertIn(right.encode(), install.transform(self.h, '.claude.json', old, True)); self.assertIsNone(install.transform(self.h, '.claude.json', old, False))
 
     def test_the_way_back_is_written_before_the_switch(self):
         order = []; replace = os.replace

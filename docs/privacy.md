@@ -28,13 +28,15 @@ In an assistant, asking for a review is your yes for that review. The answer nam
 | your question or request, and what you say the change is for | your chat, unless your assistant puts part of it in the request |
 | changed lines, the old lines they replace, and lines from related files, also unchanged ones. A small file can go whole | files outside the opened folder |
 | paths inside the opened folder, also of some files whose text is not sent | credential files such as `.env`, keys and `.npmrc`, even if you allow the path |
-| open findings, unless the review is blind. In a follow-up or later round, also earlier answers and check results | lines the filter recognises as secrets, email addresses or home folder paths. They are replaced. The filter can miss things |
+| open findings, unless the review is blind. In a follow-up or later round, also earlier answers, check results and your assistant's own assessment | lines the filter recognises as secrets, email addresses or home folder paths. They are replaced. The filter can miss things |
 | files, images and video frames you name | Git author names and emails |
 | for a build: whole files up to about 30 KB, and for a repair the problems and the end of failing check output | |
 | for ongoing work with another assistant (`work_turn`): saved notes that fit the task | |
-| only if you ask for project memory: recent commit messages, names of uncommitted files, activity and handoff notes, and with `full` also notes and decisions | |
+| only if you ask for project memory: recent commit messages, activity and handoff notes, names of uncommitted files outside the review, and with `full` also notes and decisions | |
 
-Before 6.0.1, recent commit messages, names of uncommitted files and open handoff notes went along with every review that was not blind, and this page did not say so. That was wrong. Now they are sent only when you ask for project memory.
+A review of working changes or of the whole project, and a build, can include uncommitted and untracked files, with their names and text. A review of staged changes does not.
+
+Before 6.0.1, recent commit messages, names of uncommitted files and open handoff notes went along with every review that was not blind, and this page did not say so. That was wrong. Now commit messages and handoff notes are sent only when you ask for project memory. Before 6.0.1 a blind review with two reviewers could also have a second round, in which each saw what the other had said. Now it has one round.
 
 The assistant you work in sees everything Peerless answers there, including notes and findings. Each assistant's own program may also send its provider sign-in and system details, such as its working folder, whose path contains your user name. Before the first preview, Peerless may ask that program which models it offers. Nothing from your project is sent for that.
 

@@ -48,7 +48,7 @@ peerless project status "$PWD"
 peerless project forget-task "$PWD"
 ```
 
-Notes belong to the folder they were made in. A folder with its own `.git` inside yours is a separate project. `--memory none` gives a reviewer nothing but the change, and "blind" in an assistant does the same.
+Notes belong to the folder they were made in. A folder with its own `.git` inside yours is a separate project. `--memory none`, which is the default, leaves out project memory. Open findings are still sent, unless the review is blind (`--blind`, or "blind review" in an assistant).
 
 ## Tools for assistants
 

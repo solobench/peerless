@@ -26,7 +26,7 @@ def left(a): return a.get('status', '') not in ('started', 'reserved') and not s
 
 
 def report(store, root, caller, days=30):
-    root = root_of(root); since = time.time() - max(1, days) * 86400; rows, old = {}, 0; sent = full = reviews = 0
+    days = max(1, days); root = root_of(root); since = time.time() - days * 86400; rows, old = {}, 0; sent = full = reviews = 0
     with store.db() as db:
         project = store.bind(db, root, caller)['project']; jobs = [json.loads(r[0]) for r in db.execute('SELECT data FROM jobs WHERE project=?', (project,))]
     for j in jobs:

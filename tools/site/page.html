@@ -37,7 +37,7 @@
 </section>
 
 <section class="lean" aria-labelledby="leantitle"><h2 id="leantitle">Only the lines that matter</h2>
-<p>Peerless does not send your repository, or whole files. It picks the changed lines and the code that uses what changed. Before anything is sent you see which assistant and model were picked, why, and the size next to the size of the whole files.</p>
+<p>Peerless does not send your whole repository. From large files it picks the changed lines and the code that uses what changed. Before anything is sent you see which assistant and model were picked, why, and the size next to the size of the whole files.</p>
 <table><thead><tr><th scope="col">Staged change, measured in this repository</th><th scope="col">Whole changed files</th><th scope="col">What each reviewer gets</th></tr></thead><tbody>{{tokens}}</tbody></table>
 <p class="source">Estimated tokens, one for three bytes, instructions included. For small files Peerless sends more than the files, because the instructions weigh about 1,800. Fewer tokens is not proof of an equally good review. <code>peerless savings</code> shows your own numbers.</p>
 </section>
@@ -45,7 +45,7 @@
 <section id="sent" class="sent" aria-labelledby="senttitle">
 <h2 id="senttitle">Nothing is sent for review until you ask</h2>
 <p>Peerless has no account, no server and no telemetry. A review goes from your Mac to the assistants you choose, on the plans you already have. In Terminal you first see the files, the size and the number of calls. Inside an assistant, asking for a review is your yes: it starts without a second question.</p>
-<div class="two"><div><h3>Sent for a review</h3><ul><li>The changed lines, and related lines from other files</li><li>Your question, and findings that are still open</li><li>Some file paths inside the opened folder</li></ul></div><div><h3>Not sent</h3><ul><li>Other folders, and files you exclude</li><li>Private notes and chats</li><li>Lines that look like passwords or keys</li></ul></div></div>
+<div class="two"><div><h3>Sent for a review</h3><ul><li>The changed lines, and related lines from other files</li><li>Your question, and findings that are still open</li><li>Some file paths inside the opened folder</li></ul></div><div><h3>Not sent</h3><ul><li>Other folders, and files you exclude</li><li>Notes, unless you ask for project memory or ongoing work with another assistant</li><li>Your chat, unless your assistant puts part of it in the request</li><li>Lines that look like passwords or keys</li></ul></div></div>
 <p class="source">Filters can miss things, so look at the preview. What OpenAI, Anthropic or Google keep is decided by your agreement with them.</p>
 </section>
 

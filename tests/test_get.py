@@ -39,6 +39,8 @@ class Get(unittest.TestCase):
             for word in ('demo', 'no-hosts'): self.run_(word, text=whole[:cut]); self.assertEqual(self.left(), [], whole[max(0, cut - 12):cut])
 
     def test_an_unknown_word_is_refused(self): self.assertEqual(self.run_('everything')[0], 1)
+    def test_a_second_word_is_not_dropped(self):
+        code, out = self.run_('install', '--no-hosts'); self.assertEqual((code, self.left()), (1, []), out)          # it used to connect the assistants anyway
 
 
 if __name__ == '__main__': unittest.main()

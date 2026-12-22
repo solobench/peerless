@@ -334,8 +334,9 @@ def snapshot(root,task,scope,c,batch=0,previous=None,requested=None,refresh=None
     if previous:order.sort(key=lambda k:entries[k]==previous.get(k))
     snap=digest(pack([head,branch,entries,c.get('exclude'),c.get('boundaries')]))
     inventory=[]
-    for name in order[:60]:
-        if len(pack(inventory+[name]).encode())>1800:break
+    few=scope=='changes' and isgit          # a review of a change needs the names around it, not a tour of the project
+    for name in order[:20 if few else 60]:
+        if len(pack(inventory+[name]).encode())>(700 if few else 1800):break
         inventory.append(name)
     budget=c['context_tokens']*3-7200
     content=[];ranges={};pages=[[]];size=0

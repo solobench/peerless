@@ -148,8 +148,9 @@ def finding_id(path, anchor, issue):
     return 'F-' + digest(pack([path, anchor, words]))[:6]
 
 
-def match_finding(new, known, renamed=None):
-    """Find the same issue from an earlier round. Moved lines and renamed files are fine, guesses are marked."""
+def match_finding(new, known, renamed=None, fresh=()):
+    """Find the same issue from an earlier round. Moved lines and renamed files are fine, guesses are marked. Of two findings in the
+    same answers (fresh), the same line is not enough: two different bugs can sit on one line, and neither may hide the other."""
     words = lambda x: set(re.findall(r'[a-z]{4,}', x.lower())); mine = words(new['issue']); best = []
     for k in known:
         path = (renamed or {}).get(k['path'], k['path'])
@@ -157,7 +158,7 @@ def match_finding(new, known, renamed=None):
         theirs = words(k['issue']); overlap = len(mine & theirs) / max(1, min(len(mine), len(theirs)))
         same = bool(k.get('anchor')) and k['anchor'] == new.get('anchor')
         score = overlap + (0.6 if same else 0) + (0.2 if abs(k['line'] - new['line']) <= 3 else 0)
-        if score >= 0.6 and (overlap >= 0.25 or same and k['line'] == new['line']): best.append((score, k['id']))
+        if score >= 0.6 and (overlap >= 0.25 or same and k['line'] == new['line'] and not any(k is x for x in fresh)): best.append((score, k['id']))
     best.sort(reverse=True)
     if not best: return '', []
     close = [i for s, i in best[1:] if best[0][0] - s < 0.15]

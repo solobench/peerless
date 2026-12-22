@@ -108,6 +108,17 @@ class Busy(Repo):
         with patch.object(engine, 'BEAT', .1), patch.object(self.s, 'db', db): run(self.s, self.r, 'claude', q['job'], q['owner'], slow)
         self.assertTrue(failed); self.assertTrue(seen, 'the review stopped checking in after one busy moment')
 
+    def test_a_blind_review_never_shows_what_another_reviewer_said(self):
+        self.stage_bug(); path = self.g('diff', '--cached', '--name-only').decode().strip()
+        def answer(p, payload, n, *a):
+            found = [dict(severity='high', kind='correctness', path=path, line=1, issue='ONLY-CODEX-SAID-THIS', evidence='the changed line', impact='wrong result', fix='compare again', test='a case at the limit')] if p == 'codex' else []
+            return dict(provider=p, nonce=payload['nonce'], round=n, status='ok'), dict(nonce=payload['nonce'], verdict='x', findings=found, assumptions='', counterexample='', falsifier='', uncertainty='', stance='initial' if n == 1 else 'uphold', requests=[], disposition='changes' if found else 'approve', closures=[])
+        for task, blind in (('Review only what I staged', False), ('Review only what I staged', True), ('Give me a blind review of what I staged', False)):
+            with self.subTest(task=task, blind=blind):
+                self.s.history(self.r, 'claude', 'forget'); sent, q = self.review(adapter=answer, task=task, scope='staged', mode='standard', blind=blind); told = 'ONLY-CODEX-SAID-THIS' in json.dumps(sent)
+                self.assertIn(self.s.view(self.r, 'claude', q['job'])['state'], ('complete', 'partial'))          # partial: the reviewers never agree
+                self.assertEqual((len(sent) > 2, told), (True, True) if not blind and 'blind' not in task else (False, False))          # the first case proves that this test can see it
+
     def ask(self, **kw): self.stage_bug(); return self.s.start(self.r, 'claude', 'Review only what I staged', participation='both', **kw)
     def phases(self):
         with self.s.db() as db: return [tuple(r) for r in db.execute('SELECT phase, lease>? FROM jobs', (time.time(),))]

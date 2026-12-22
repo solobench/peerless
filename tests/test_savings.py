@@ -39,5 +39,20 @@ class Savings(Repo):
     def test_the_preview_names_the_exact_size(self):
         self.stage_bug(); p = commands.plan_review(self.s, self.r, 'claude', ['codex', 'antigravity'], 'staged', commands.DEFAULT_TASK) | dict(confirm='x'); t = show.preview(p, on=False, w=80); self.assertIn('why: ', t); self.assertIn('nothing is saved this time', ' '.join(t.split())); self.assertEqual(p['whole_file_tokens'], savings.whole(self.r, self.s.settings(self.r)))
 
+    def test_the_size_in_the_preview_is_the_size_that_is_sent(self):
+        from unittest.mock import patch
+        from peerless import peers, registry
+        self.stage_bug(); task = commands.DEFAULT_TASK + ' It is meant to close invitations at the deadline.'; p = commands.plan_review(self.s, self.r, 'claude', ['codex', 'antigravity'], 'staged', task); sent = []
+        q = self.s.start(self.r, 'claude', task, scope='staged', mode='standard', participation='both', launch=False, memory='none')
+        def ad(p_, payload, n, c, *a): sent.append(savings.tokens(peers.prompt(payload, n, c))) if n == 1 else None; return dict(status='ok', actual_model='x'), None
+        engine.run(self.s, self.r, 'claude', q['job'], q['owner'], ad); said = [r['tokens'] for r in p['reviewers']]
+        self.assertTrue(sent); self.assertLessEqual(abs(max(sent) - max(said)), 12, (sent, said))
+
+    def test_forget_also_deletes_what_a_preview_noted(self):
+        self.stage_bug(); commands.plan_review(self.s, self.r, 'claude', ['codex'], 'staged', commands.DEFAULT_TASK); count = lambda: self.s_rows()
+        self.assertGreater(count(), 0); self.s.history(self.r, 'claude', 'forget'); self.assertEqual(count(), 0)
+    def s_rows(self):
+        with self.s.db() as db: return db.execute('SELECT COUNT(*) FROM symbols').fetchone()[0]
+
 
 if __name__ == '__main__': unittest.main()

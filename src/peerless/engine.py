@@ -138,10 +138,12 @@ class Store:
                 _,prior=self.lookup(db,root,caller,parent)
                 selectors=prior.get('selectors',[])
         if scope!='project' or subject:track.seat(self,root,caller,project,label)
+        blind=blind or lifecycle.asks_blind(task)
         issues=[] if blind or parent or scope=='build' else track.open_issues(self,root,caller,project,scope,only=focus,run=label,subject=subject)
         if focus and len(issues)<len(set(focus)):raise Refused('unknown issue, see peerless status for the open ones')
-        key=digest(pack([selectors,project,binding["stream"],caller,task,scope,peer,parent,recheck,batch,request_id,fix,debate,mode,models,efforts,participation,policy]+([issues,label] if issues or label else [])+([subject] if subject else [])))
+        key=digest(pack([selectors,project,binding["stream"],caller,task,scope,peer,parent,recheck,batch,request_id,fix,debate,mode,models,efforts,participation,policy]+([issues,label] if issues or label else [])+(['blind'] if blind else [])+([subject] if subject else [])))
         jid=uuid.uuid4().hex;owner=uuid.uuid4().hex
+        size=savings.whole(root,c,scope) if scope in ('staged','changes') and not subject else None          # reads Git, so not while the records are locked for every project
         with self.db() as db:
             active=db.execute('SELECT * FROM jobs WHERE project=? AND lease>?',(project,now)).fetchone()
             if active:
@@ -215,8 +217,8 @@ class Store:
             # Project-folder memory for reviewers: only when it was asked for. Nothing beyond the preview goes out by itself.
             level=lifecycle.memory_level(task,memory)
             if parent and prior.get('memory')=='none':level='none'         # a follow-up never shares more than its review did
-            data.update(open_issues=issues,focus=list(focus),authors=list(authors),subject=subject,expect=expect)
-            data['whole_tokens']=savings.whole(root,c,scope) if scope in ('staged','changes') and not subject else None
+            data.update(blind=blind,open_issues=issues,focus=list(focus),authors=list(authors),subject=subject,expect=expect)
+            data['whole_tokens']=size
             data['memory']=level;data['project_facts']=lifecycle.review_facts(db,project,root,level)
             db.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)',(jid,project,caller,key,'queued',now,owner,time.time()+STARTING,0,pack(data)))
         try:
@@ -367,7 +369,8 @@ def synopsis(reply):
 
 def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
     if adapter is peers.invoke and demo.active(store.state):adapter=demo.adapter      # only inside a folder made by `peerless demo`
-    root=root_of(root);c=store.settings(root);lock=threading.RLock();stop_event=threading.Event();store.patience=60          # nobody presses Ctrl+C here, so a busy records file may take its time
+    store.patience=60          # nobody presses Ctrl+C here, so a busy records file may take its time
+    root=root_of(root);c=store.settings(root);lock=threading.RLock();stop_event=threading.Event()
     with store.db() as db:
         row,j=store.lookup(db,root,caller,jid,worker=True)
         if row['owner']!=owner or row['phase']!='queued' or row['lease']<time.time():return
@@ -629,7 +632,7 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
                 j['stop_reason']='local evidence';j['routing']['route']='local';j['budget']=0
                 if not j['local']['evidence'] and 'counts' not in j['local'] and 'diff' not in j['local']:j['missing'].append('no exact local excerpt, specify a symbol or path')
                 save('partial' if j['missing'] else 'complete');return
-        ev=memory.packet(ev,m,texts,nodes,deps,invalid,task,j['envelope'][0],route['impact']=='critical',old,parent['manifest'].get('line_digests',{}) if parent else {},planner=planner)
+        ev=memory.packet(ev,m,texts,nodes,deps,invalid,task,j['envelope'][0],route['impact']=='critical',old,parent['manifest'].get('line_digests',{}) if parent else {},planner=planner,change=j['scope'] in ('staged','changes','candidate'))
         left=m['selection'].get('left_out') or []
         if left:j['notices'].append(f"{len(left)} related files did not fit and were not shown: {', '.join(left[:5])}{' …' if len(left)>5 else ''}")
         if parent and not j['recheck']:
@@ -721,7 +724,8 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
         missing=[p+' '+v['blocked'] for p,v in selection.items() if 'blocked' in v]
         latest={};incomplete=bool(missing);checked=set()
         extra_text={};retried=set()
-        stages=('independent',) if j['recheck'] or j['mode']=='quick' and not j['debate'] else ('independent','challenge','resolution')
+        # A later round would show each reviewer what the others said, so a blind review has only the first.
+        stages=('independent',) if j['recheck'] or j.get('blind') or j['mode']=='quick' and not j['debate'] else ('independent','challenge','resolution')
         j['stop_reason']='mode complete'
         save()
         prior_paths=set();prior_lines={}
