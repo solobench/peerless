@@ -96,8 +96,7 @@ def compile_packet(task,route,m,ev,caller,participants,proposal_data=None):
 
 def deliver(compiled,p,ev):
     desc=compiled['briefs'][p]
-    return dict(brief={k:desc[k] for k in ('snapshot','focus','constraints','omitted','left_out') if k in desc},          # so that nobody thinks it saw every linked file
-               
+    return dict(brief={k:desc[k] for k in ('snapshot','focus','constraints','omitted','left_out') if k in desc},          # left_out: nobody should think it saw every linked file
                 evidence=ev|dict(excerpts=[compiled['blocks'][k] for k in desc['selected']]))
 
 def planning_input(task,route,compiled):

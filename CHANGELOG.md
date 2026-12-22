@@ -4,11 +4,12 @@
 
 - **Fixed:** Ctrl+C while Peerless was loading or preparing printed a Python error. It now ends with one plain sentence and code 130, and cancels a review that had started.
 - **Fixed:** on a very busy Mac a healthy review could be declared stopped, because it had only 45 seconds to start or check in. It now has minutes, and keeps checking in when its records are busy for a moment. A review that really crashed is noticed after two to three minutes instead.
-- **Fixed, please read:** every review that was not blind also sent recent commit messages, names of uncommitted files and open handoff notes, and the preview did not say so. They are now sent only when you ask for project memory.
-- **Fewer tokens for the same change.** A file that only imports the changed one, without using what changed, is no longer sent along. The preview now shows the exact size; before, it could name several times too much.
+- **Fixed, please read:** every review that was not blind also sent recent commit messages, names of uncommitted files and open handoff notes, and the preview did not say so. They are now sent only when you ask for project memory. And a blind review with two reviewers could have a second round, in which each saw the other's answer. It now has one round, and "blind review" in a request also leaves out open findings.
+- **Fewer tokens for the same change.** A file that only imports the changed one, without using what changed, is no longer sent along. You and the reviewer are told how many were left out. The size in the preview is now an estimate of the very text that is sent. Before, it could name several times too much. For small files Peerless still sends more than the files.
 - **Which assistant, and why.** The preview says why each assistant and model was picked. `peerless savings` shows what was sent, next to the size of the whole changed files.
 - **Confirmed problems first.** Findings that a failing check shows, or that two companies' assistants reported separately, come before the rest. A serious one is never cut from the list.
 - **Fixed:** an interrupted start or a crashed review no longer blocks the folder, Ctrl+C on `peerless ask` really stops the review, and Ctrl+C while installing undoes everything.
+- **Fixed:** two different problems on the same line were shown as one. A staged picture was called "nothing is staged". `peerless forget` left behind file and function names noted by a preview.
 - **One line to try, one line to install.** `get.sh` picks the right download and checks its published sum before anything runs.
 - **A website** where you can use the workspace with a scripted example before you install anything.
 - A new README and new pictures, also for phones and dark mode.
