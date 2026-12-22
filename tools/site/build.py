@@ -1,6 +1,6 @@
 """Builds the local product page into dist/site from the packaged viewer, a real run of the offline example and the files in dist.
 
-    python3 tools/site/build.py [--serve] [--published https://github.com/OWNER/peerless/releases/download/v6.0.0]
+    python3 tools/site/build.py [--serve] [--published https://github.com/OWNER/peerless/releases/download/v6.0.1]
 
 Nothing is uploaded. Without --published no download is offered, because there is none yet."""
 import argparse, hashlib, html, os, re, shutil, subprocess, sys, tempfile

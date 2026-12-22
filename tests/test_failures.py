@@ -95,6 +95,23 @@ class Terminal(unittest.TestCase):
         while time.time() < end and not json.loads(e.peerless('live', '--json').stdout).get('activity'): time.sleep(0.3)
         pressed = time.time(); p.send_signal(signal.SIGINT); out, err = p.communicate(timeout=60); self.assertLess(time.time() - pressed, 20); self.assertIn('Stopped', err); self.assertNotIn('Traceback', err); self.assertNotEqual(json.loads(e.peerless('status', '--json').stdout)['decision'], 'verified')
 
+    def test_ctrl_c_before_a_review_starts_is_not_an_error_page(self):
+        code = 'from peerless import cli\ndef main(): raise KeyboardInterrupt\ncli.main = main; cli.run_cli()'; r = subprocess.run([sys.executable, '-B', '-c', code], env=self.e.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 130, r.stderr); self.assertIn('Stopped before it finished', r.stderr); self.assertNotIn('Traceback', r.stderr)
+
+    def test_ctrl_c_while_the_program_is_still_loading(self):
+        slow = 'import sys, os, signal\nclass Press:\n    def find_spec(self, name, *a):\n        if name == "peerless.engine": os.kill(os.getpid(), signal.SIGINT)\nsys.meta_path.insert(0, Press())\n'
+        r = subprocess.run([sys.executable, '-B', '-c', slow + 'from peerless.cli import run_cli\nrun_cli()'], env=self.e.env, capture_output=True, text=True, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.default_int_handler)); self.assertEqual((r.returncode, r.stderr), (130, '\nStopped. Nothing was started.\n'))
+        r = subprocess.run([sys.executable, '-B', '-c', 'import signal, peerless.cli\nprint(signal.getsignal(signal.SIGINT) is signal.default_int_handler)'], env=self.e.env, capture_output=True, text=True, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.default_int_handler)); self.assertEqual(r.stdout.strip(), 'True', r.stderr)          # and the usual behaviour is back afterwards
+
+    def test_ctrl_c_just_outside_the_waiting_loop_cancels_the_review(self):
+        from types import SimpleNamespace as N
+        from unittest.mock import Mock, patch
+        from peerless import commands
+        store = Mock(); store.start.return_value = dict(job='J1')
+        with patch.object(commands, 'wait', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt): commands.send(store, '.', 'claude', ['codex'], 'staged', 'x', N(model=[], effort=[], blind=False, run='', anyway=False))
+        store.view.assert_called_with('.', 'claude', 'J1', 'cancel')
+
     def test_without_history_nothing_stays(self):
         e = self.e; e.stage_bug(); e.peerless('setup', '--history', 'off'); r = e.peerless('review', '--yes', '--with', 'codex,gemini'); self.assertIn('Changes requested', r.stdout); self.assertEqual(json.loads(e.peerless('status', '--json').stdout)['reviewers'], []); self.assertIn('history is off', e.peerless('handoff', '--to', 'codex').stderr); db = sqlite3.connect(e.state / 'reviews.sqlite3'); self.assertEqual([db.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('events', 'runs', 'jobs')], [0, 0, 0]); db.close()
 

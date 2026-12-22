@@ -1,4 +1,14 @@
 """Command line and MCP server entry points (peerless serve|review|project|install …)."""
+import os, signal, threading
+
+
+def _quiet(*_):
+    """Ctrl+C while the program is still loading. Nothing was started yet, so there is nothing to clean up."""
+    os.write(2, b'\nStopped. Nothing was started.\n'); os._exit(130)
+
+
+_usual = signal.getsignal(signal.SIGINT) if threading.current_thread() is threading.main_thread() else None
+if _usual is signal.default_int_handler: signal.signal(signal.SIGINT, _quiet)
 import sys, os
 from pathlib import Path as P
 os.umask(0o077)
@@ -303,7 +313,11 @@ def main():
     print(json.dumps(out,ensure_ascii=False,indent=2))
 def run_cli():
     try:main()
+    except KeyboardInterrupt:
+        print('\nStopped before it finished. See where things stand: peerless status',file=sys.stderr);sys.exit(130)
     except Exception as e:
         print(str(e) if isinstance(e,Refused) else 'Peerless stopped: '+type(e).__name__,file=sys.stderr);sys.exit(1)
+
+if _usual is signal.default_int_handler: signal.signal(signal.SIGINT, _usual)          # loaded. From here run_cli and the commands decide
 
 if __name__=='__main__':run_cli()

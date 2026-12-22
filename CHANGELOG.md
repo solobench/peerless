@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.0.1
+
+- **Fixed:** Ctrl+C while Peerless was loading or preparing printed a Python error. It now ends with one plain sentence and code 130, and cancels a review that had started.
+- README: a clearer opening with the demo and a real review in view, and pictures that are readable on a phone.
+
 ## 6.0.0
 
 First public release.

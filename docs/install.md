@@ -4,16 +4,16 @@
 
 | Computer | File | Tested |
 | --- | --- | --- |
-| Mac, Apple silicon | `peerless-6.0.0-macos-arm64.tar.gz` | installed, used with real reviews |
-| Mac, Intel | `peerless-6.0.0-macos-x86_64.tar.gz` | installed and used offline on an Intel Mac. Real reviews were not tried there |
-| Python 3.11 or later | `peerless_mcp-6.0.0-py3-none-any.whl` | for people who manage their own Python |
+| Mac, Apple silicon | `peerless-6.0.1-macos-arm64.tar.gz` | installed and tested offline. 6.0.0 was used with real reviews |
+| Mac, Intel | `peerless-6.0.1-macos-x86_64.tar.gz` | installed and tested offline under Intel emulation. 6.0.0 was also used offline on an Intel Mac. Real reviews were not tried there |
+| Python 3.11 or later | `peerless_mcp-6.0.1-py3-none-any.whl` | for people who manage their own Python |
 
 The first two contain everything they need. Download them with `curl` as shown in the [README](../README.md#install). macOS marks files that come through a browser and blocks programs without an Apple signature, and Peerless has none. The start scripts recognise such a copy and tell you, before anything runs.
 
 With your own Python and [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv tool install ./peerless_mcp-6.0.0-py3-none-any.whl
+uv tool install ./peerless_mcp-6.0.1-py3-none-any.whl
 ```
 
 Use the file from the release page. Peerless is not on the Python package index. The package called `peerless` there is a different project.

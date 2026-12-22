@@ -1,6 +1,6 @@
 # What was tested, and how
 
-Version 6.0.0, December 2026. Three kinds of evidence, kept apart:
+Version 6.0.1, December 2026. It differs from 6.0.0 only in how Ctrl+C is handled and in the pictures of the README. The live results are from 6.0.0 and were not repeated. Three kinds of evidence, kept apart:
 
 - **Live**: real assistants with real accounts, on the small sample project.
 - **Offline**: automatic tests with stand-ins for the assistants. Everything else is real.

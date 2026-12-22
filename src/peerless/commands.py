@@ -139,7 +139,9 @@ def demo_profile():
 def send(store, root, caller, chosen, side, task, args, focus=(), identity=None):
     scope = {'staged': 'staged', 'working': 'changes'}[side]; both = len(chosen) > 1
     q = store.start(root, caller, task, '', scope, chosen[0] if not both and chosen != [caller] else '', mode='standard' if both else 'quick' if focus else 'auto', participation='both' if both else 'single', models=ids(args.model), efforts=ids(args.effort), focus=focus, blind=getattr(args, 'blind', False), label=args.run, expect=identity and dict(identity=identity))
-    wait(store, root, caller, q['job']); return q
+    try: wait(store, root, caller, q['job'])
+    except KeyboardInterrupt: store.view(root, caller, q['job'], 'cancel'); raise          # pressed just outside the waiting loop: the review must not go on alone
+    return q
 
 
 def progress(store, root, caller, job, begin):
