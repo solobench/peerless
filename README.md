@@ -1,11 +1,7 @@
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/story-phone-dark.gif">
-  <source media="(max-width: 600px)" srcset="docs/media/story-phone-light.gif">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/story-dark.gif">
-  <img src="docs/media/story-light.gif" width="100%" alt="On your screen the code says now is less than expiry and your test passes. Git still has less than or equal, and the same test fails. Codex objects, Gemini misses it, and Peerless says stop. You stage the fix, both look again, and the change is reviewed and checked. Example with simulated reviewers.">
-</picture>
-
-# Your AI wrote it. Let another one check it.
+<a href="https://hcheckpoint007-coder.github.io/peerless/"><picture>
+  <source media="(max-width: 600px)" srcset="docs/media/hero-phone.png">
+  <img src="docs/media/hero.png" width="100%" alt="Your AI wrote it. Let another one check it. Below it, the Peerless workspace: Codex and Gemini answer Claude, and the review asks for changes.">
+</picture></a>
 
 Peerless gets Claude Code, Codex and Gemini to review each other's work before you commit, and runs your tests on exactly what you staged.
 
@@ -13,17 +9,26 @@ Peerless gets Claude Code, Codex and Gemini to review each other's work before y
 curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh -s demo
 ```
 
-This plays the offline demo on your Mac. It installs nothing and needs no account. **[Or try the real workspace in your browser](https://hcheckpoint007-coder.github.io/peerless/#workspace)**
-
-[<picture><source media="(max-width: 600px)" srcset="docs/media/workspace-phone.png"><img src="docs/media/workspace.png" width="100%" alt="The Peerless workspace. Codex asks for changes and shows the line, the findings and the state of the review are on the right."></picture>](https://hcheckpoint007-coder.github.io/peerless/#workspace)
+This plays the offline demo on your Mac. It installs nothing and needs no account. **[Or click around in the workspace in your browser](https://hcheckpoint007-coder.github.io/peerless/)**
 
 <p align="center"><em>The workspace with a scripted example. <code>peerless live</code> opens it on your own project.</em></p>
+
+## One character got through
+
+You fixed it on screen, and the test passed. Git still had the old line.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/story-phone-dark.gif">
+  <source media="(max-width: 600px)" srcset="docs/media/story-phone-light.gif">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/story-dark.gif">
+  <img src="docs/media/story-light.gif" width="100%" alt="On your screen the code says now is less than expiry and your test passes. Git still has less than or equal, and the same test fails. Codex objects, Gemini misses it, and Peerless says stop. You stage the fix, both look again, and the change is reviewed and checked. Example with simulated reviewers.">
+</picture>
 
 ## Why you'll want it
 
 **The one who wrote it won't see it.** An assistant that checks its own code brings its own blind spots. Peerless asks a different one.
 
-**Your screen is not what Git commits.** You fixed the bug and forgot to stage it. Your editor looks fine. Git still has the bug. Peerless tests Git's version.
+**Your screen is not what Git commits.** Peerless runs your tests on Git's version, not on the one in your editor.
 
 **An approval belongs to one version.** Change a line and the old review stops counting. You always see which version each reviewer looked at.
 

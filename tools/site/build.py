@@ -7,6 +7,7 @@ import argparse, hashlib, html, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; WEB = ROOT / 'src/peerless/web'
+OWN = ('site.css', 'story.css', 'story.js', 'waves.js', 'mark.svg')
 REPO = 'https://github.com/hcheckpoint007-coder/peerless'; HOME = 'https://hcheckpoint007-coder.github.io/peerless/'
 KIND = {'macos-arm64': ('Mac with Apple silicon', 1), 'macos-x86_64': ('Mac with Intel', 2), 'py3-none-any.whl': ('Python 3.11 or later', 3)}
 
@@ -37,14 +38,14 @@ def files(base):
     return ''.join(x for _, x in sorted(out))
 
 
-def build(target, base=''):
+def build(target, base='', saved=''):
     sys.path.insert(0, str(ROOT / 'src')); from peerless import __version__
-    run = example(); e = html.escape; shutil.rmtree(target, ignore_errors=True); (target / 'example').mkdir(parents=True)
+    run = Path(saved).read_text() if saved else example(); e = html.escape; final, target = target, target.with_name(target.name + '.new'); shutil.rmtree(target, ignore_errors=True); (target / 'example').mkdir(parents=True)          # the old site stays until the new one is complete
     for f in WEB.iterdir():
         if f.is_file() and f.name not in ('index.html', 'live.js'): shutil.copy2(f, target / 'example' / f.name)          # the page that reads a project is not part of a public page
     page = (WEB / 'index.html').read_text().replace('<html lang="en">', '<html lang="en" data-source="example">').replace('="/', '="'); (target / 'example/index.html').write_text(page)
     made = files(base); readme = (ROOT / 'README.md').read_text(); argue = (ROOT / 'docs/disagreement.md').read_text(); tidy = lambda s: '\n'.join(l.strip() for l in s.strip().splitlines())
-    values = dict(version=__version__, repo=REPO, home=HOME, downloads=made or '<p>No build is available.</p>',
+    values = dict(version=__version__, stamp=hashlib.sha256(b''.join((HERE / n).read_bytes() for n in OWN)).hexdigest()[:8], repo=REPO, home=HOME, downloads=made or '<p>No build is available.</p>',
                   demo=e(one(r'^(curl -fsSL \S+/get\.sh \| sh -s demo)$', readme, 'the demo command')), install=e(one(r'^(curl -fsSL \S+/get\.sh \| sh)$', readme, 'the install command')),
                   status='' if base else '<p class="waiting">Not published yet. These are the commands and files that will be offered.</p>',
                   finding=e('Codex\n' + re.sub(r'\s+', ' ', one(r'- (F-[0-9a-f]+: .*?)\n\s+- ', run, 'the finding'))),
@@ -54,13 +55,13 @@ def build(target, base=''):
     text = (HERE / 'page.html').read_text()
     for k, v in values.items(): text = text.replace('{{' + k + '}}', v)
     if '{{' in text: sys.exit('a value is missing: ' + re.search(r'{{.*?}}', text)[0])
-    (target / 'index.html').write_text(text); [shutil.copy2(HERE / n, target / n) for n in ('site.css', 'story.css', 'story.js')]; shutil.copy2(ROOT / 'docs/media/social.png', target / 'social.png'); (target / '.nojekyll').write_text(''); return target
+    (target / 'index.html').write_text(text); [shutil.copy2(HERE / n, target / n) for n in OWN]; shutil.copy2(ROOT / 'docs/media/social.png', target / 'social.png'); (target / '.nojekyll').write_text(''); final.mkdir(exist_ok=True); [shutil.rmtree(x) if x.is_dir() else x.unlink() for x in final.iterdir()]; [x.rename(final / x.name) for x in target.iterdir()]; target.rmdir(); return final
 
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('--out', default=str(ROOT / 'dist/site')); a.add_argument('--published', default=''); a.add_argument('--serve', type=int, nargs='?', const=8790); x = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('--out', default=str(ROOT / 'dist/site')); a.add_argument('--published', default=''); a.add_argument('--transcript', default='', help='a saved run of peerless demo, while working on the design'); a.add_argument('--serve', type=int, nargs='?', const=8790); x = a.parse_args()
     if x.published and not re.fullmatch(r'https://github\.com/[\w.-]+/[\w.-]+/releases/download/v[\w.-]+', x.published): sys.exit('--published needs the address of the release')
-    made = build(Path(x.out), x.published); print(made / 'index.html')
+    made = build(Path(x.out), x.published, x.transcript); print(made / 'index.html')
     if x.serve:
         import functools, http.server
         print(f'http://127.0.0.1:{x.serve}/  stop with Ctrl+C', flush=True); http.server.ThreadingHTTPServer(('127.0.0.1', x.serve), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(made))).serve_forever()

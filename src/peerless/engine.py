@@ -23,6 +23,9 @@ def agreed(j,version,root):
         if now!=was:raise Refused(f'{path} changed between the preview and the start. Nothing was sent')
 
 
+STARTING, RUNNING = 180, 120          # seconds a review may stay silent before it counts as stopped. A very busy computer needs minutes, not seconds
+
+
 class Store:
     def __init__(self,state=STATE):
         self.state=state
@@ -206,7 +209,7 @@ class Store:
             if parent and prior.get('memory')=='none':level='none'         # a follow-up never shares more than its review did
             data.update(open_issues=issues,focus=list(focus),authors=list(authors),subject=subject,expect=expect)
             data['memory']=level;data['project_facts']=lifecycle.review_facts(db,project,root,level)
-            db.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)',(jid,project,caller,key,'queued',now,owner,now+45,0,pack(data)))
+            db.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)',(jid,project,caller,key,'queued',now,owner,now+STARTING,0,pack(data)))
         data['run']=track.opened(self,root,caller,data,label)
         if data['run']:
             with self.db() as db:db.execute("UPDATE jobs SET data=? WHERE id=? AND phase='queued'",(pack(data),jid))
@@ -363,7 +366,7 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
         with lock,store.db() as db:
             if phase:j['events'].append([phase,time.time()])
             n=db.execute('UPDATE jobs SET phase=COALESCE(?,phase),updated=?,lease=?,data=? WHERE id=? AND owner=? AND lease>0',
-                 (phase,time.time(),0 if phase in FINAL else time.time()+45,pack(j),jid,owner)).rowcount
+                 (phase,time.time(),0 if phase in FINAL else time.time()+RUNNING,pack(j),jid,owner)).rowcount
             if not n:stop_event.set()
             elif phase in FINAL:lifecycle.finish_review(db,j,phase)
     def stop():
@@ -376,7 +379,7 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
     def heartbeat():
         while not stop_event.wait(8):
             with store.db() as db:
-                if not db.execute('UPDATE jobs SET lease=? WHERE id=? AND owner=? AND lease>?',(time.time()+45,jid,owner,time.time())).rowcount:return
+                if not db.execute('UPDATE jobs SET lease=? WHERE id=? AND owner=? AND lease>?',(time.time()+RUNNING,jid,owner,time.time())).rowcount:return
     threading.Thread(target=heartbeat,daemon=True).start()
     disabled_routes=set()
     def ask(p,payload,n,phase,material=False,math_task=None,reserve=0,images=(),batch=0):

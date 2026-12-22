@@ -19,7 +19,7 @@ export function frame(root, t) {
   show(p1, t, .5, 2.1); show(p2, t, 3, 7.9); show(p3, t, 8.7, 99);
   const on = at(t, 2.3, .55) - at(t, 8, .45); eq.style.width = on * .9 + 'ch'; eq.style.opacity = Math.min(1, on * 1.4); eq.style.transform = `translateY(${t < 5 ? (at(t, 2.3, .55) - 1) * .7 : -at(t, 8, .45) * .7}em)`;
   all('.person').forEach((x, i) => { const [a, b, c] = x.querySelectorAll('p span'); show(x, t, 3.8 + i * .25, 99, 2.4); show(a, t, 4.6 + i * .7, 7.9, .6); show(b, t, 8.2, 9.7 + i * .5, .6); show(c, t, 9.95 + i * .5, 99, .6); });
-  root.querySelector('.in').style.transform = `translateY(${(1 - at(t, 3.3, .8)) * (root.classList.contains('tall') ? 34 : 13)}cqw)`;          // centred at first, up when the reviewers come
+  root.querySelector('.in').style.transform = `translateY(${(1 - at(t, 3.3, .8)) * (root.classList.contains('tall') ? 36 : 13)}cqw)`;          // centred at first, up when the reviewers come
   show(e1, t, 3.8, 5.8); show(e2, t, 6.05, 7.9); show(e3, t, 8.2, 10.6); show(e4, t, 10.9, 99);
 }
 export function play(root, again) {

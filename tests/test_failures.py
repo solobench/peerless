@@ -81,6 +81,17 @@ class Calls(Repo):
             with self.assertRaisesRegex(Refused, 'child'): self.s.start(self.r, 'claude', 'Review only what I staged', launch=False)
 
 
+class Busy(Repo):
+    def test_a_review_that_starts_or_checks_in_late_is_not_given_up(self):
+        q = self.s.start(self.r, 'claude', 'Review only what I staged', launch=False, memory='none', participation='both')
+        with self.s.db() as db: left = db.execute('SELECT lease FROM jobs WHERE id=?', (q['job'],)).fetchone()[0] - time.time()
+        self.assertGreater(left, 150)          # 45 seconds were not enough on a Mac with a load above 500
+        with self.s.db() as db: db.execute('UPDATE jobs SET lease=lease-100 WHERE id=?', (q['job'],))          # a minute and a half later nobody has touched it
+        self.assertEqual(self.s.view(self.r, 'claude', q['job'])['state'], 'queued')
+        with self.s.db() as db: db.execute('UPDATE jobs SET lease=? WHERE id=?', (time.time() - 1, q['job']))
+        self.assertEqual(self.s.view(self.r, 'claude', q['job'])['state'], 'interrupted')          # and a dead one is still noticed
+
+
 class Terminal(unittest.TestCase):
     def setUp(self): self.e = demo.Example(); self.addCleanup(self.e.close); self.e.start()
 
