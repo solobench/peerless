@@ -5,7 +5,7 @@ first, then project material, then the round and the task, and the nonce last,
 so both reviewers and every round share one cacheable prefix.
 Changes here need a comparison on planted bugs and on clean code before they ship.
 """
-from .evidence import pack
+from .evidence import material as wrap, pack
 
 
 # ---- 1. Static block: byte-identical for every reviewer, round and job ----
@@ -87,9 +87,9 @@ def review_prompt(payload, round_no, c, checks=None):
 
     parts = [STATIC,
              # ---- 2. Project material: the same for both reviewers and all rounds of a job ----
-             f'<project_material review="{review}">\n{pack(material)}\n</project_material>\n']
+             f'<project_material review="{review}">\n{wrap(material)}\n</project_material>\n']
     if context:
-        parts.append(f'<round_context>\n{pack(context)}\n</round_context>\n')
+        parts.append(f'<round_context>\n{wrap(context)}\n</round_context>\n')
     round_text = STAGES[min(max(round_no, 1), 4)]
     facts_note = ('project_facts in <round_context> lists recent changes in this folder, which assistant made them, '
                   'and open handoffs. Use it to decide where to look; verify every claim against the material.'

@@ -6,8 +6,10 @@ current, and what the checks showed. Every surface (terminal, assistants, viewer
 VERSION = 1
 EXIT = dict(verified=0, unavailable=1, stale=3, incomplete=4, changes_requested=5, waived=6, nothing_staged=8)     # 2 is a usage error
 BLOCKING = ('critical', 'high', 'medium')
-HEADLINE = dict(verified='Reviewed and checked, for exactly this version', unavailable='Cannot read this version', stale='Latest change needs review', incomplete='Review is not finished',
+HEADLINE = dict(verified='Reviewed, for exactly this version. No test was run', unavailable='Cannot read this version', stale='Latest change needs review', incomplete='Review is not finished',
                 changes_requested='Changes requested', waived='Not fully reviewed, waived by you', nothing_staged='Nothing is staged in this folder')
+TESTED = 'Reviewed and checked, for exactly this version'          # only when a test passed on it
+UNASKED = 'Your tests pass on exactly this version. No review yet'
 NAMES = dict(codex='Codex', claude='Claude', antigravity='Gemini', local='Local rules')
 
 
@@ -107,9 +109,10 @@ def decide(events, scope, requirements=None):
         elif e['kind'] == 'check.set_aside' and runs.pop(e['data']['check'], None): aside[e['data']['check']] = e['data']          # by the user, with a reason, and always shown. A new run counts again
     for key, es in runs.items():
         last = es[-1]['data']; here = [e['data'] for e in es if e['data'].get('identity') == now]; outcomes = [d['outcome'] for d in here]
-        row = dict(check=key, name=last.get('name', key), required=any(e['data'].get('required') for e in es), attempts=len(here), covers=sorted({c for e in es for c in e['data'].get('covers', [])}), environment=last.get('environment'))
+        row = dict(check=key, name=last.get('name', key), required=any(e['data'].get('required') for e in es), attempts=len(here), covers=sorted({c for e in es for c in e['data'].get('covers', [])}), absent=(here[-1] if here else last).get('absent', 0), environment=(here[-1] if here else last).get('environment'))
         if not here: row.update(state='not run on this version', last=last['outcome'], on=last.get('target'), version=rev.get(last.get('identity')))
         elif 'passed' in outcomes and 'failed' in outcomes: row.update(state='flaky')
+        elif 'failed' in outcomes: row.update(state='failed')          # a later run that could not finish proves nothing
         elif outcomes[-1] == 'passed' and here[-1].get('environment') == 'mixed': row.update(state='passed with other files mixed in')
         else: row.update(state=outcomes[-1])
         checks.append(row)
@@ -166,13 +169,15 @@ def decide(events, scope, requirements=None):
     # --- the decision
     current = [r for r in reviewers if r['state'] == 'current']; older = [r for r in reviewers if r['state'] == 'older version']
     opened = [k for k in findings if k['blocking'] and k['state'] == 'open']; pending = [k for k in findings if k['blocking'] and k['state'] in ('needs a recheck', 'recheck by its own author only')]
-    failed = [c for c in checks if c['state'] == 'failed']; unproven = [c for c in checks if c['required'] and c['state'] not in ('passed', 'failed')]
+    failed = [c for c in checks if c['state'] == 'failed']; unproven = [c for c in checks if c['state'] == 'flaky' or c['required'] and c['state'] not in ('passed', 'failed')]
     asked = [r for r in current if r.get('disposition') in ('changes', 'blocked')]
     for k in opened: R('finding_open', f"{k['id']}: {k['issue']} ({k['path']}:{k['line']})", finding=k['id'])
     for c in failed: R('check_failed', f"{c['name']} fails on version {rev.get(now)}", check=c['check'])
     for r in asked:
         if r['disposition'] == 'changes' and not opened: R('reviewer_asks_for_changes', f"{name(r['reviewer'])} asks for changes", reviewer=r['reviewer'])
         if r['disposition'] == 'blocked': R('reviewer_could_not_judge', f"{name(r['reviewer'])} could not judge this version", reviewer=r['reviewer'])
+    for r in current:
+        if r.get('disposition') not in ('approve', 'changes', 'blocked') and r['reviewer'] not in extras: R('reviewer_gave_no_opinion', f"{name(r['reviewer'])} gave no opinion on this version", reviewer=r['reviewer'])
     for r in older: R('reviewed_older_version', f"{name(r['reviewer'])} saw version {r['version']}, not {rev.get(now)}" + (f". The new request ended with: {r['failed']}" if r.get('failed') else ''), reviewer=r['reviewer'])
     for r in reviewers:
         if r['state'] == 'partial': R('partial_evidence', f"{name(r['reviewer'])} did not receive everything: {join(str(x) for x in r['missing'][:3]) or 'some lines'}", reviewer=r['reviewer'])
@@ -183,24 +188,27 @@ def decide(events, scope, requirements=None):
     for c in unproven:
         R('check_missing', f"{c['name']}: {c['state']}" + (f", last result was '{c['last']}' on {'the working files' if c.get('on') == 'working' else 'version ' + str(c.get('version'))}" if c.get('last') else ''), check=c['check'])
     for o in scope.get('omitted', []): R('not_covered', f"{o.get('path') or str(o.get('count')) + ' files'}: {o['reason']}")
+    for c in checks:          # said, but no reason to refuse: many projects have a submodule that no test needs
+        if c['state'] == 'passed' and c['absent']: reasons.append(dict(code='ran_without', text=f"{c['name']} ran without {c['absent']} file{'s' if c['absent'] > 1 else ''} or folder{'s' if c['absent'] > 1 else ''} that could not be copied, such as a submodule or a link that leads elsewhere. Tests alone are not enough then", informational=True))
     waiver = next((e for e in reversed(live) if e['kind'] == 'waived' and e['data'].get('identity') == now and now), None)
-    codes = {r['code'] for r in reasons}
+    codes = {r['code'] for r in reasons if not r.get('informational')}
     if scope.get('state') == 'unavailable': out = 'unavailable'; reasons = [dict(code='unavailable', text=scope.get('reason', 'unknown'))]
     elif scope.get('state') == 'empty': out = 'nothing_staged'; reasons = [dict(code='nothing_staged', text={'staged': 'the index has no changes in this folder', 'working': 'no working file differs from the last commit'}.get(side, 'this version changes nothing'))]
     elif codes & {'finding_open', 'check_failed', 'reviewer_asks_for_changes'}: out = 'changes_requested'
     elif older and not [r for r in current if r['reviewer'] != 'local']: out = 'stale'
-    elif reasons: out = 'incomplete'
+    elif codes: out = 'incomplete'
     else: out = 'verified'
+    proved = (out == 'incomplete' or out == 'nothing_staged' and bool(scope.get('omitted')) and not codes & {'check_missing', 'check_failed'}) and codes - {'not_covered'} == {'never_reviewed'} and any(c['state'] == 'passed' and not c['absent'] for c in checks)          # nobody was asked, and the tests pass
     underlying = out
     if waiver and out in ('changes_requested', 'stale', 'incomplete'): out = 'waived'
     if any(r.get('solo') and r['state'] == 'current' for r in reviewers): reasons.append(dict(code='same_assistant', text='the review came from a fresh session of the same assistant. A different assistant would be a stronger second opinion', informational=True))
     if out not in ('nothing_staged', 'unavailable'):
-        for d in aside.values(): reasons.append(dict(code='check_set_aside', text=f"{d['name']} was set aside by you: {d['reason']}", informational=True))
+        for text in dict.fromkeys(f"{d['name']} was set aside by you: {d['reason']}" for d in aside.values()): reasons.append(dict(code='check_set_aside', text=text, informational=True))
     for e in late: reasons.append(dict(code='ignored_late_result', text=f"{name(e['data'].get('reviewer', ''))} result was not used: {e['why']}".strip(), informational=True))
     for e in live:
         if e['kind'] == 'imported': reasons.append(dict(code='unsigned_report', text='an imported report is listed as advice only', informational=True))
     last = next((r['identity'] for r in sorted(reviewers, key=lambda r: r.get('at') or 0, reverse=True) if r['identity']), None)
-    return dict(schema=VERSION, simulated=any(r.get('simulated') for r in reviewers), decision=out, exit=EXIT[out], underlying=underlying, headline=HEADLINE[out], scope=side, identity=now, version=rev.get(now), observed=scope.get('observed'),
+    return dict(schema=VERSION, simulated=any(r.get('simulated') for r in reviewers), decision=out, exit=EXIT[out], underlying=underlying, headline=TESTED if out == 'verified' and any(c['state'] == 'passed' for c in checks) else UNASKED if proved and out == 'incomplete' else HEADLINE[out], tests_only=proved or out == 'verified' and any(c['state'] == 'passed' for c in checks), scope=side, identity=now, version=rev.get(now), observed=scope.get('observed'),
                 reasons=reasons, reviewers=reviewers, checks=checks, findings=findings, changed=changed_since(live, last, scope) if last and last != now else [],
                 waiver=dict(reason=waiver['data'].get('reason', ''), by=waiver['actor']) if waiver else None, versions=rev,
                 dimensions=dict(answers='all' if reviewers and len(current) == len(reviewers) else 'some' if current else 'none', evidence='current' if current and not older else 'mixed' if current else 'old' if older else 'none',

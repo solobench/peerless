@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050507">
-<title>Peerless. Your AI wrote it. Let another one check it.</title><meta name="description" content="Claude Code, Codex and Gemini review each other's work before you commit, and your tests run on exactly what you staged. Free, open source, for Mac.">
-<meta property="og:title" content="Your AI wrote it. Let another one check it."><meta property="og:description" content="Claude Code, Codex and Gemini review each other's work before you commit."><meta property="og:type" content="website"><meta property="og:image" content="{{home}}social.png"><link rel="canonical" href="{{home}}"><meta property="og:url" content="{{home}}"><meta property="og:image:alt" content="Your AI wrote it. Let another one check it. The Peerless workspace with a scripted example."><meta name="twitter:card" content="summary_large_image">
+<title>Peerless. Your AI says it works. Check what Git will commit.</title><meta name="description" content="Run your tests on exactly what you staged, then let another AI review it: Claude Code, Codex or Gemini. Free, open source, for Mac.">
+<meta property="og:title" content="Your AI says it works. Check what Git will commit."><meta property="og:description" content="Run your tests on exactly what you staged, then let another AI review it."><meta property="og:type" content="website"><meta property="og:image" content="{{home}}social.png"><link rel="canonical" href="{{home}}"><meta property="og:url" content="{{home}}"><meta property="og:image:alt" content="Your AI says it works. Check what Git will commit. The Peerless workspace with a scripted example."><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Your AI says it works. Check what Git will commit."><meta name="twitter:description" content="Run your tests on exactly what you staged, then let another AI review it."><meta name="twitter:image" content="{{home}}social.png">
 <link rel="icon" href="mark.svg"><link rel="preload" href="example/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="site.css?v={{stamp}}"><link rel="stylesheet" href="story.css?v={{stamp}}">
 </head>
 <body>
@@ -11,12 +11,12 @@
 <header class="top"><a class="brand" href="#main"><img src="mark.svg" alt="">Peerless</a><nav aria-label="Sections"><a href="#workspace">Workspace</a><a href="#real">A real review</a><a href="#why">Why</a><a href="#sent">Privacy</a><a href="{{repo}}">GitHub</a><a class="get" href="#install">Install</a></nav></header>
 <main id="main" tabindex="-1">
 <section class="hero"><canvas aria-hidden="true"></canvas>
-<h1>Your AI wrote it.<br>Let another one check it.</h1>
-<p class="lead">A free command-line tool for Mac that also plugs into your coding assistants. It runs your tests on exactly what Git will commit, and has a second AI look at it.</p>
+<h1>Your AI says it works.<br>Check what Git will commit.</h1>
+<p class="lead">Peerless runs your tests on exactly what you staged, not on the files on your screen. Then another AI can review it. A free command-line tool for Mac that also plugs into Claude Code, Codex and Gemini.</p>
 <div class="command"><code id="demo" tabindex="0">{{demo}}</code><button type="button" data-copy="demo" data-word="Copy the demo">Copy the demo</button></div>
-<p class="fine">Paste it in Terminal. It plays a scripted demo, installs nothing and needs no account. Or just click around below. <a href="#install">Install</a></p>
+<p class="fine">Paste it in Terminal. It downloads 22 MB, plays a scripted demo, installs nothing and needs no account. Or just click around below. <a href="#install">Install</a></p>
 <div class="screen" id="workspace"><a class="skip" href="#moment">Skip the example</a><iframe src="example/" title="The Peerless workspace with a scripted example. It works: click around."></iframe></div>
-<p class="fine">This is the screen you get with <code>peerless live</code>, running a scripted example in the page. Nothing is sent. <a href="example/">Open it full size</a></p>
+<p class="fine">This is the screen of <code>peerless live</code>, filled with a scripted example and simulated reviewers. Nothing is sent. <a href="example/">Open it full size</a></p>
 </section>
 
 <section class="moment" id="moment" aria-labelledby="momenttitle"><h2 id="momenttitle">One character got through</h2><p>You fixed it on screen, and the test passed. Git still had the old line. This is the moment Peerless is for.</p>
@@ -29,23 +29,17 @@
 </section>
 
 <section id="why" class="why" aria-labelledby="whytitle"><h2 id="whytitle" class="skip">Why Peerless</h2>
-<article><div><h3>The one who wrote it won't see it</h3><p>An assistant that checks its own code brings its own blind spots. Peerless asks a different one. In a first review each answers before seeing what the others said. If you have only one assistant, a fresh session of it reviews, and Peerless says so.</p></div><pre><code>{{finding}}</code></pre></article>
-<article><div><h3>Your screen is not what Git commits</h3><p>You fixed the bug and forgot to stage it. Everything looks fine, because your editor shows the fix. Peerless runs your test on Git's version.</p></div><pre><code>{{both}}</code></pre></article>
-<article><div><h3>An approval belongs to one version</h3><p>Change a line and the old review stops counting. You always see which version each reviewer looked at.</p></div><pre><code>{{stale}}</code></pre></article>
+<article><div><h3>The one who wrote it won't see it</h3><p>An assistant that checks its own code brings its own blind spots. Peerless asks a different one. In a first review each answers before seeing what the others said. <b>One assistant is enough:</b> then a fresh session of it reviews, without your chat, and Peerless says so.</p></div><pre><code>{{finding}}</code></pre></article>
+<article><div><h3>Your screen is not what Git commits</h3><p>You fixed the bug and forgot to stage it. Everything looks fine, because your editor shows the fix. Peerless runs your test on Git's version. This needs no AI at all.</p></div><pre><code>{{both}}</code></pre></article>
+<article><div><h3>An approval belongs to one version</h3><p>Change a line and the old review stops counting. A review also stays open when part of the change could not be sent.</p></div><pre><code>{{stale}}</code></pre></article>
 <article><div><h3>A test ends the argument</h3><p>When two assistants disagree, more opinions don't help. Peerless turns the claim into one test and runs it.</p></div><pre><code>{{settle}}</code></pre></article>
 <p class="source">Lines from the offline example. Its reviewers are simulated; Git, the files, the tests and the decisions are real.</p>
-</section>
-
-<section class="lean" aria-labelledby="leantitle"><h2 id="leantitle">Only the lines that matter</h2>
-<p>Peerless does not send your whole repository. From large files it picks the changed lines and the code that uses what changed. Before anything is sent you see which assistant and model were picked, why, and the size next to the size of the whole files.</p>
-<table><thead><tr><th scope="col">Staged change, measured in this repository</th><th scope="col">Whole changed files</th><th scope="col">What each reviewer gets</th></tr></thead><tbody>{{tokens}}</tbody></table>
-<p class="source">Estimated tokens, one for three bytes, instructions included. For small files Peerless sends more than the files, because the instructions weigh about 2,200. Fewer tokens is not proof of an equally good review, so Peerless names the files it left out. <code>peerless savings</code> shows your own numbers.</p>
 </section>
 
 <section id="sent" class="sent" aria-labelledby="senttitle">
 <h2 id="senttitle">Nothing is sent for review until you ask</h2>
 <p>Peerless has no account, no server and no telemetry. A review goes from your Mac to the assistants you choose, on the plans you already have. In Terminal you first see the files, the size and the number of calls. Inside an assistant, asking for a review is your yes: it starts without a second question.</p>
-<div class="two"><div><h3>Sent for a review</h3><ul><li>The changed lines, and related lines from other files</li><li>Your question, and findings that are still open</li><li>Some file paths inside the opened folder</li></ul></div><div><h3>Not sent</h3><ul><li>Other folders, and files you exclude</li><li>Notes, unless you ask for project memory or ongoing work with another assistant</li><li>Your chat, unless your assistant puts part of it in the request</li><li>Lines that look like passwords or keys</li></ul></div></div>
+<div class="two"><div><h3>Sent for a review</h3><ul><li>The changed lines, and related lines from other files</li><li>Your question, and findings that are still open</li><li>Some file paths inside the opened folder</li></ul></div><div><h3>Not sent</h3><ul><li>Other folders, and files you exclude</li><li>Notes, unless you ask for project memory or ongoing work with another assistant</li><li>Your chat, unless your assistant puts part of it in the request</li><li>Lines that look like passwords or keys, and files with names such as <code>.env</code></li></ul></div></div>
 <p class="source">Filters can miss things, so look at the preview. What OpenAI, Anthropic or Google keep is decided by your agreement with them.</p>
 </section>
 
@@ -53,15 +47,15 @@
 <h2 id="installtitle">Install</h2>
 {{status}}
 <div class="command"><code id="get" tabindex="0">{{install}}</code><button type="button" data-copy="get">Copy</button></div>
-<p>It downloads the release, compares it with its published sum before anything runs, installs it for you, and connects the assistants it finds: a connection, a short instruction, session hooks, and permission for its review tools. No administrator password. <a href="{{repo}}/blob/main/get.sh">Read the script first</a> if you like.</p>
+<p>It downloads the release, compares it with two published sums before anything runs, installs it for you, and connects the assistants it finds: a connection, a short instruction, session hooks, and permission for its review tools. No administrator password. It is not signed by Apple, so use this line and not a browser download. <a href="{{repo}}/blob/main/get.sh">Read the script first</a> if you like.</p>
 <p>Then restart your assistant and say: <q>Ask Codex and Gemini to review what I staged.</q></p>
-<dl><div><dt>You need</dt><dd>A Mac with macOS 15 or later, and Git. For reviews, at least one of Claude Code, Codex or Antigravity, signed in. Antigravity is Google's command-line tool, and Gemini runs inside it.</dd></div><div><dt>Leave my settings alone</dt><dd>End the line with <code>sh -s no-hosts</code>. Local checks work without any assistant.</dd></div><div><dt>Go back or remove</dt><dd><code>peerless rollback</code> returns to the version before. <code>peerless uninstall</code> removes what it added to your assistants' settings.</dd></div></dl>
+<dl><div><dt>You need</dt><dd>A Mac with macOS 15 or later, and Git. That is all for tests. For reviews, at least one of Claude Code, Codex or Antigravity, signed in with a subscription. API keys are not used. Gemini runs inside Antigravity, Google's coding tool.</dd></div><div><dt>Leave my settings alone</dt><dd>End the line with <code>sh -s no-hosts</code>. Local checks work without any assistant.</dd></div><div><dt>Go back or remove</dt><dd><code>peerless rollback</code> returns to the version before. <code>peerless uninstall</code> removes what it added to your assistants' settings.</dd></div></dl>
 <details><summary>Download the files yourself</summary><div class="downloads">{{downloads}}</div></details>
 </section>
 </main>
 <span class="skip" role="status" id="said"></span>
-<noscript><style>.stage,.screen,[data-copy]{display:none!important}</style></noscript>
-<footer><p>Peerless {{version}} is free and open source under the MIT license. A review can miss bugs, and "reviewed" does not mean safe. An independent project, not made or endorsed by OpenAI, Anthropic or Google.</p><p><a href="{{repo}}">GitHub</a><a href="{{repo}}/blob/main/docs/guide.md">Guide</a><a href="{{repo}}/blob/main/SUPPORT.md">Help</a><a href="{{repo}}/blob/main/SECURITY.md">Security</a></p></footer>
+<noscript><style>.stage,.screen,.screen+.fine,[data-copy]{display:none!important}</style><p class="source">The example in this page needs JavaScript. Everything else can be read without it, and the demo runs in your Terminal.</p></noscript>
+<footer><p>Peerless {{version}} is free and open source under the MIT license. A review can miss bugs, and "reviewed" does not mean safe. <a href="{{repo}}/blob/main/CHANGELOG.md#602">What was wrong before 6.0.2</a>. An independent project, not made or endorsed by OpenAI, Anthropic or Google.</p><p><a href="{{repo}}">GitHub</a><a href="{{repo}}/blob/main/docs/guide.md">Guide</a><a href="{{repo}}/blob/main/SUPPORT.md">Help</a><a href="{{repo}}/blob/main/SECURITY.md">Security</a></p></footer>
 <script type="module">
 import {play} from './story.js?v={{stamp}}';
 import {flow} from './waves.js?v={{stamp}}';

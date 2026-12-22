@@ -32,12 +32,18 @@ def seats(args):
     chosen = who(args.reviewers) if getattr(args, 'reviewers', '') else preferences()['reviewers']; author = who(args.author)[0] if getattr(args, 'author', '') else host() or preferences()['author']
     if author and author in chosen: raise Refused(f'{decision.name(author)} wrote or coordinates this change, so it cannot also be the independent reviewer. If another assistant wrote it: --author NAME')
     caller = author or next(p for p in ('claude', 'codex', 'antigravity') if p not in chosen)
-    others = [p for p in PROVIDERS if p != caller]
+    others = [p for p in PROVIDERS if p != caller]; args.away = {}
     if not chosen:
         from . import peers
         from .evidence import config
-        here = peers.available(config())
-        if all(here.get(p) for p in others) and not here.get(caller): return caller, [caller]          # the only assistant on this computer: a fresh session of it
+        here = peers.available(config()); found = [p for p in others if not here.get(p)]
+        if not demo_profile() and found:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(3) as pool: args.away = {p: why for p, why in zip(found, pool.map(peers.signed_out, found)) if why}
+        fit = [p for p in found if p not in args.away]
+        if fit: return caller, fit          # only those that can answer. A program that is not here is not in the way
+        if not here.get(caller) and not (not demo_profile() and peers.signed_out(caller)): return caller, [caller]          # nobody else can answer: a fresh session of the same assistant
+        if found: return caller, found
     return caller, chosen or others
 
 
@@ -52,10 +58,11 @@ def add(sub):
         x.add_argument('--with', dest='reviewers', default='', metavar='NAMES', help='reviewers, for example codex,gemini'); x.add_argument('--author', default='', help='the assistant that wrote the change. It will not review it')
         x.add_argument('--model', action='append', default=[], metavar='PROVIDER=ID'); x.add_argument('--effort', action='append', default=[], metavar='PROVIDER=LEVEL')
     def anyway(x): x.add_argument('--anyway', action='store_true', help='ask again even when another round is unlikely to change anything')
-    x = cmd('check', 'Commit gate: exit 0 only when exactly this version was reviewed and checked. Local, read-only'); scope(x)
+    x = cmd('check', 'Commit gate: exit 0 only when exactly this version was reviewed and checked. Local, read-only'); scope(x); x.add_argument('--tests-only', action='store_true', help='also exit 0 when your tests pass on exactly this version and nothing else is open, without any AI review')
     x = cmd('test', 'Run a command on a private copy of the staged files'); x.add_argument('command', nargs='?', default=''); scope(x); x.add_argument('--root', dest='at', default='')
     x.add_argument('--save', default='', metavar='NAME', help='remember this command for this folder'); x.add_argument('--with', dest='extra', action='append', default=[], metavar='PATH', help='also copy an untracked folder such as node_modules')
     x.add_argument('--covers', action='append', default=[], metavar='ID', help='finding or requirement this check proves'); x.add_argument('--optional', action='store_true'); x.add_argument('--timeout', type=int, default=300)
+    x.add_argument('--read', action='append', default=[], metavar='FOLDER', help='let tests read this folder with a tool in your home folder, from now on')
     x.add_argument('--no-sandbox', action='store_true', help='run without isolation. Only for commands you trust')
     x.add_argument('--set-aside', dest='aside', default='', metavar='WHY', help='do not run it: its earlier results stop counting. Always shown, with your reason')
     x = cmd('findings', 'List reported issues and whether they still apply'); scope(x)
@@ -120,9 +127,9 @@ def plan_review(store, root, caller, chosen, side, task, models=None, efforts=No
     with store.db() as db: project = store.bind(db, root, caller)['project']
     issues = [] if blind else track.open_issues(store, root, caller, project, scope, only=focus, run=run)
     solo = chosen == [caller]; peer = chosen[0] if len(chosen) == 1 and not solo else ''; p = brief.preview(root, caller, task, 'standard' if len(chosen) > 1 else 'quick' if focus else 'auto', scope, peer, False, False, 'both' if len(chosen) > 1 else 'single', models, efforts, issues, store)
-    here = peers.available(store.settings(root)); rows = []
+    here = peers.available(store.settings(root)); rows = []; away = {} if demo_profile() else {r: peers.signed_out(r) for r in chosen if not here.get(r)}
     for r in chosen:
-        x = p['participants'].get(r, {}); problem = here.get(r) or x.get('blocked') or ''
+        x = p['participants'].get(r, {}); problem = here.get(r) or away.get(r) or x.get('blocked') or ''
         rows.append(dict(reviewer=r, solo=solo, model=x.get('model'), effort=x.get('effort'), tokens=x.get('estimated_initial_input', 0), problem=problem, why=savings.why(r, dict(x, model=None if (models or {}).get(r) else x.get('model')), p['routing'], decision.name, solo, named, author)))
     rounds = len(chosen) if blind else min(p['envelope'][2], store.settings(root)['calls']); lines = {}
     if side == 'staged':
@@ -211,11 +218,14 @@ def perform(args, store):
     if name in more.VERBS: return more.handle(args, store, root, emit, seats, ids, wait, confirm)
     if name in ('plan', 'build', 'handoff', 'resume', 'live', 'replay', 'note', 'challenge', 'stop', 'trace'): return work.handle(args, store, root, dict(emit=emit, seats=seats, ids=ids, wait=wait, confirm=confirm))
     if name in ('status', 'check'):
-        d = track.standing(store, root, side=args.scope, run=args.run); emit(args, d, show.standing(d)); return d['exit'] if name == 'check' or d['decision'] == 'unavailable' else 0
+        d = track.standing(store, root, side=args.scope, run=args.run); emit(args, d, show.standing(d, tests=name == 'check' and args.tests_only)); return 0 if name == 'check' and args.tests_only and d['tests_only'] else d['exit'] if name == 'check' or d['decision'] == 'unavailable' else 0
     if name == 'findings':
         d = track.standing(store, root, side=args.scope, run=args.run); emit(args, d['findings'], show.findings(d)); return 0
     if name == 'test':
         known = checks.saved(store, root); todo = []
+        if args.read:
+            print('Tests may read from now on: ' + ', '.join(checks.may_read(args.read)), file=sys.stderr)
+            if not args.command and not known: return 0
         if args.aside: return aside(args, store, root, known, log())
         if args.save:
             if not args.command: raise Refused('name the command to remember')
@@ -253,6 +263,7 @@ def perform(args, store):
         before = track.standing(store, root, caller, side, args.run)
         p = plan_review(store, root, caller, chosen, side, task, ids(args.model), ids(args.effort), focus, args.run, named=bool(getattr(args, 'reviewers', '')), author=host() or (who(args.author)[0] if getattr(args, 'author', '') else ''), blind=bool(getattr(args, 'blind', False)))
         again = f"peerless {name}{' ' + ' '.join(args.ids) if name == 'recheck' and args.ids else ''}{' --scope working' if side == 'working' else ''}{' --with ' + args.reviewers if args.reviewers else ''} --yes"; p['confirm'] = again
+        p['away'] = [dict(reviewer=r, problem=why) for r, why in args.away.items() if r not in chosen]
         if all(r['problem'] for r in p['reviewers']): raise Refused('no reviewer is available: ' + '; '.join(f"{decision.name(r['reviewer'])} {r['problem']}" for r in p['reviewers']) + '. See: peerless setup')
         why = rounds.enough(before['progress'], before, chosen)
         if why: p['stop'] = why
@@ -265,7 +276,7 @@ def perform(args, store):
                 if sys.stdin.isatty() and sys.stdout.isatty(): print('Nothing was sent. The preview is there again whenever you want: peerless ' + name)
                 return 0
             if track.observe(root, store.settings(root), side).get('identity') != p['identity']: raise Refused('the files changed since the preview. Look at the new preview first')
-        send(store, root, caller, chosen, side, task, args, focus, p['identity']); d = track.standing(store, root, caller, side, args.run); emit(args, d, show.standing(d, sent=chosen)); return 0
+        q = send(store, root, caller, chosen, side, task, args, focus, p['identity']); d = track.standing(store, root, caller, side, args.run); emit(args, d, show.standing(d, sent=track.asked(log(), q['job'], args.run) or None)); return 0
     raise Refused('unknown command')
 
 
@@ -273,11 +284,13 @@ def aside(args, store, root, known, j):
     """A command that was only tried should not block this task for ever. Recorded with a reason and always shown."""
     from . import checks
     if not args.command: raise Refused('name the check: peerless test "its name" --set-aside "why"')
-    run = j.current(create=False, label=args.run); seen = {e['data']['name']: e['data']['check'] for e in j.events(run) if e['kind'] == 'check.finished'} if run else {}
-    key = seen.get(args.command)
-    if not key: raise Refused(f'no result of "{args.command}" in this task. See: peerless status')
+    run = j.current(create=False, label=args.run); seen = {}
+    for e in j.events(run) if run else ():          # the same command with other folders next to it is another check with the same name
+        if e['kind'] == 'check.finished' and e['data']['name'] in (args.command, checks.label(args.command)): seen.setdefault(e['data']['check'], set()).add(e['data']['outcome'])
+    if not seen: raise Refused(f'no result of "{args.command}" in this task. See: peerless status')
     if args.command in known: raise Refused(f'{args.command} is a saved check of this folder, so it stays. To accept this version without it: peerless waive --reason "why"')
-    j.append(run, 'check.set_aside', dict(check=key, name=args.command, reason=args.aside)); d = track.standing(store, root, run=args.run); emit(args, d, show.standing(d)); return 0
+    for key in [k for k, was in seen.items() if was != {'passed'}] or list(seen): j.append(run, 'check.set_aside', dict(check=key, name=args.command, reason=args.aside))
+    d = track.standing(store, root, run=args.run); emit(args, d, show.standing(d)); return 0
 
 
 def allow(args, store, root):

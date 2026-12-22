@@ -1,6 +1,6 @@
 #!/bin/bash
 # Follow the public instructions with a finished download, in a home folder that has never seen Peerless.
-#   scripts/check_bundle.sh dist/peerless-6.0.1-macos-arm64.tar.gz
+#   scripts/check_bundle.sh dist/peerless-6.0.2-macos-arm64.tar.gz
 set -eu
 FILE="$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"; NAME="$(basename "$FILE" .tar.gz)"
 T="$(mktemp -d "${TMPDIR:-/tmp}/peerless-stranger.XXXXXX")"; T="$(cd "$T" && pwd -P)"; trap 'rm -rf "$T"' EXIT; mkdir "$T/home" "$T/download"

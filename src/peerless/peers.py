@@ -210,18 +210,32 @@ def interpreter_dirs():
 def environment(tmp):
     return dict(HOME=str(HOME),USER=HOME.name,LANG='en_US.UTF-8',PATH=':'.join(interpreter_dirs()+['/usr/bin:/bin:/usr/sbin:/sbin']),
                 TMPDIR=str(tmp),PEERLESS_CHILD='1',DISABLE_AUTOUPDATER='1')
+def signin(p,env,d):
+    """(usable, what the program says for certain, else ''). Codex and Claude answer this themselves, without a model call."""
+    args=['login','status'] if p=='codex' else ['auth','status','--json']
+    proc=sp.run([binary(p),*args],cwd=d,env=env,capture_output=True,text=True,timeout=10)
+    if p=='codex':
+        said=(proc.stdout+proc.stderr).lower()
+        return not proc.returncode and 'logged in using chatgpt' in said, 'signed out' if 'not logged in' in said else 'signed in with an API key' if 'api key' in said else ''
+    j=json.loads(proc.stdout)
+    ok=bool(j.get('loggedIn') and j.get('authMethod')=='claude.ai' and j.get('apiProvider')=='firstParty')
+    return ok,'' if ok else 'signed out' if j.get('loggedIn') is False else 'signed in with an API key or another service' if j.get('loggedIn') else ''
+SIGN_IN={'codex':'run: codex login','claude':'run: claude, then type /login'}
+def signed_out(p):
+    """Why this assistant cannot be asked now, only when its own program says so. A doubt is not a no."""
+    if p not in SIGN_IN:return ''
+    try:
+        STATE.mkdir(parents=True,mode=0o700,exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=STATE,prefix='worker-') as t:ok,said=signin(p,environment(P(t)),t)
+    except (OSError,sp.SubprocessError,ValueError,AttributeError,Refused):return ''
+    if ok or not said:return ''
+    return ('not signed in' if said=='signed out' else said+', and Peerless only uses a subscription sign-in')+'. To use it, '+SIGN_IN[p]
 def login(p,env,d):
     if p=='antigravity':return 'cached auth checked at invocation'
-    args=['login','status'] if p=='codex' else ['auth','status','--json']
     try:
-        proc=sp.run([binary(p),*args],cwd=d,env=env,capture_output=True,text=True,timeout=10)
-        if p=='codex':ok=not proc.returncode and 'logged in using chatgpt' in (proc.stdout+proc.stderr).lower()
-        else:
-            j=json.loads(proc.stdout)
-            ok=j.get('loggedIn') and j.get('authMethod')=='claude.ai' and j.get('apiProvider')=='firstParty'
+        ok,said=signin(p,env,d)
         if ok:return 'subscription login'
-        hint={'codex':'run `codex login` in Terminal','claude':'run `claude` in Terminal and use /login'}[p]
-        return 'blocked: subscription sign-in required ('+hint+')'
+        return 'blocked: subscription sign-in required ('+(said+'. ' if said.startswith('signed in') else '')+SIGN_IN[p]+')'
     except Exception:return 'blocked: cannot confirm subscription'
 def profile(p,exe,d,execs=(),packages=()):
     def quoted(x):return json.dumps(str(x),ensure_ascii=False)
@@ -435,7 +449,7 @@ def decode(p,events):
     last string holding a reply object rather than failing the paid call.
     """
     if p=='codex':
-        if any(e.get('item',{}).get('type') in ('command_execution','mcp_tool_call','file_change','web_search','collab_tool_call') for e in events):raise Refused('tool attempted')
+        if any(e.get('item',{}).get('type') in ('command_execution','mcp_tool_call','file_change','web_search','collab_tool_call','tool_call','sub_agent_activity') for e in events):raise Refused('tool attempted')
         texts=[e['item']['text'] for e in events if e.get('type')=='item.completed' and e.get('item',{}).get('type')=='agent_message' and isinstance(e['item'].get('text'),str)]
         return texts[-1] if texts else _fallback(events)
     if p=='claude':

@@ -121,8 +121,8 @@ def resolve(p,entry,model,limit):
     item=entry['models'].get(model)
     if not item or item.get('id')!=model:raise Refused('model absent from authenticated catalog')
     if item.get('hidden') or item.get('restriction'):raise Refused(item.get('restriction') or 'hidden model')
-    levels=item['efforts']
-    if not levels or set(levels)-KNOWN[p]:raise Refused('unknown effort ordering')
+    levels=[x for x in item['efforts'] if x in KNOWN[p]]          # a new word from the provider is not a reason to stop
+    if not levels:raise Refused('unknown effort ordering')
     choices=[x for x in SAFE if x in levels and SAFE.index(x)<=SAFE.index(limit)]
     if not choices:raise Refused('no proven effort at or below target')
     return dict(model=model,effort=choices[-1])
@@ -139,7 +139,8 @@ def gemini(entry,limit,tier):
         if not model.startswith(GEMINI_PREFIX+name+'-') or v.get('hidden'):continue
         if v.get('restriction'):raise Refused(v['restriction'])
         suffix=model.rsplit('-',1)[1]
-        if suffix not in SAFE or v['efforts']!=[suffix] or suffix in variants:raise Refused(name+' ambiguous or incompatible')
+        if suffix not in SAFE:continue          # a variant this version does not know
+        if v['efforts']!=[suffix] or suffix in variants:raise Refused(name+' ambiguous or incompatible')
         variants[suffix]=model
     for level in reversed(SAFE[:SAFE.index(safe_level(limit))+1]):
         if level in variants:return variants[level]

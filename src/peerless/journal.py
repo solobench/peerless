@@ -64,12 +64,13 @@ class Journal:
     # --- runs
     def current(self, create=True, label=''):
         """The task being worked on in this folder: the latest open one, or the one with this label."""
+        label = clean(scrub(label)[0], 60) if label else ''          # stored like this, so looked up like this
         with self.store.db() as db:
             q = 'SELECT * FROM runs WHERE project=?' + (' AND (label=? OR id=?)' if label else ' AND closed IS NULL') + ' ORDER BY updated DESC LIMIT 1'
             r = db.execute(q, (self.project, label, label) if label else (self.project,)).fetchone()
             if r or not create: return r['id'] if r else ''
             run = uuid.uuid4().hex[:12]; now = time.time()
-            db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,NULL)', (run, self.project, clean(scrub(label)[0], 60) or 'task', now, now, '', 0, 0))
+            db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,NULL)', (run, self.project, label or 'task', now, now, '', 0, 0))
         self.append(run, 'run.opened', dict(label=label or 'task')); return run
     def row(self, run):
         with self.store.db() as db: r = db.execute('SELECT * FROM runs WHERE id=? AND project=?', (run, self.project)).fetchone()
@@ -150,16 +151,18 @@ def finding_id(path, anchor, issue):
 
 def match_finding(new, known, renamed=None, fresh=()):
     """Find the same issue from an earlier round. Moved lines and renamed files are fine, guesses are marked. Of two findings in the
-    same answers (fresh), the same line is not enough: two different bugs can sit on one line, and neither may hide the other."""
-    words = lambda x: set(re.findall(r'[a-z]{4,}', x.lower())); mine = words(new['issue']); best = []
+    same answers (fresh), the same line is not enough: two different bugs can sit on one line, and neither may hide the other.
+    They are about the same version, so similar words far apart are two places, and only marked as possibly the same."""
+    words = lambda x: set(re.findall(r'[a-z]{4,}', x.lower())); mine = words(new['issue']); best = []; far = []
     for k in known:
         path = (renamed or {}).get(k['path'], k['path'])
         if path != new['path']: continue
         theirs = words(k['issue']); overlap = len(mine & theirs) / max(1, min(len(mine), len(theirs)))
         same = bool(k.get('anchor')) and k['anchor'] == new.get('anchor')
         score = overlap + (0.6 if same else 0) + (0.2 if abs(k['line'] - new['line']) <= 3 else 0)
+        if any(k is x for x in fresh) and abs(k['line'] - new['line']) > 12: far += [k['id']] if overlap >= 0.6 else []; continue
         if score >= 0.6 and (overlap >= 0.25 or same and k['line'] == new['line'] and not any(k is x for x in fresh)): best.append((score, k['id']))
     best.sort(reverse=True)
-    if not best: return '', []
+    if not best: return '', far
     close = [i for s, i in best[1:] if best[0][0] - s < 0.15]
     return best[0][1], close

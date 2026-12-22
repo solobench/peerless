@@ -2,7 +2,7 @@
 import contextlib, concurrent.futures,fcntl,json,os,re,sqlite3,sys,subprocess as sp,threading,time,uuid,shutil
 from pathlib import Path as P
 from .evidence import self_command, location_env, auto_scope
-from .evidence import (BASE, STATE, HOME, PROVIDERS, config, pack, digest, root_of, identity, clean, scrub,
+from .evidence import (SHORTENED, BASE, STATE, HOME, PROVIDERS, config, pack, digest, root_of, identity, clean, scrub,
                       snapshot,verify,constants_checks,Refused,eligible)
 from . import lifecycle, sessions, live_evidence as live
 from . import savings, peers, registry, routing, meter, planner, memory, brief, optimization, staged, track, journal, demo
@@ -401,6 +401,7 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
     threading.Thread(target=heartbeat,daemon=True).start()
     disabled_routes=set()
     def ask(p,payload,n,phase,material=False,math_task=None,reserve=0,images=(),batch=0):
+        if view and staged.unseen(view.scope) and (payload.get('evidence') or {}).get('excerpts'):payload=payload|dict(evidence=payload['evidence']|dict(also_changed=staged.unseen(view.scope)))          # numbered lines do not show these
         # The only generation dispatcher. Inputs come from the immutable job, never from a file or peer.
         question=math_task or j['task']
         tier='reading' if phase in ('reading','planning') else 'complex' if math_task else j['routing']['tier']
@@ -554,6 +555,7 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
                 for k in inferred:
                     if k in resolver.files:resolver.files[k]['priority']=1
                 m=resolver.manifest(specs);m['project']=j['binding']['project']
+                if observed[0]:resolver.diffs,m['removed']=staged.removals(observed[0],{x['path'] for x in resolver.requests})
                 if view:m.update(staged=staged.mark(view.scope),subject=j.get('subject'))
                 j['manifest']=m
                 j['preflight']=dict(ready=False,errors=resolver.errors,task=j['task'],files=m['files'])
@@ -602,6 +604,8 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
         if j['recheck'] and not delta(parent['manifest'],m):raise Refused('recheck requires changed files')
         if j['recheck'] and len(m['ranges'])<len(delta(parent['manifest'],m)) and m['batches']>1:
             j['missing'].append('recheck covers only first change batch')
+        if view:
+            if view.scope.notes and not ev['excerpts']:raise Refused(('only file permissions changed, so there is no text for a reviewer: ' if all('executable' in n for n in view.scope.notes.values()) else 'no text changed, so there is nothing for a reviewer to read: ')+'; '.join(f'{p} {n}' for p,n in list(view.scope.notes.items())[:3]))
         if not ev['excerpts'] and not routing.difficult(j['task']) and j['routing']['tier']!='local':raise Refused('no eligible excerpts; select project scope or supply permitted text')
         j['checks']=[] if routing.difficult(j['task']) else verify(texts,m['ranges'])+constants_checks(texts,m['ranges'])
         j['decisions']=[x for x in j['checks'] if isinstance(x,dict) and not x['passed']]
@@ -665,7 +669,7 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
             reserve=len(participants)*(2 if j['debate'] else 1)
             if (j['forecast']['compression_pays'] and j['budget']>reserve and not j['model_overrides'] and not j['effort_overrides']
                 and route['impact']!='critical' and not routing.math_part(task) and not selection[p].get('blocked')
-                and not any(f.get('changes') and len(f['changes'])>=4800 for f in ev['excerpts'])):
+                and not any(SHORTENED in f.get('changes','') for f in ev['excerpts'])):
                 saved=set(disabled_routes)
                 extracted=ask(p,dict(task=j['task'],evidence=ev),1,'reading',reserve=reserve)
                 if extracted and extracted.get('facts'):

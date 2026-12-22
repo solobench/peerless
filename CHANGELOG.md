@@ -1,5 +1,47 @@
 # Changelog
 
+## 6.0.2
+
+**If you used 6.0.0 or 6.0.1, please read this.** It could say "Reviewed and checked" when that was not true. Results of those versions no longer count, so your next `peerless check` asks for a new review.
+
+**It called a review finished although**
+- a changed file was never sent, because it was not UTF-8 text or was too large. With `--scope working`, changed private files were not mentioned either.
+- only part of a long deletion was sent. Every removed line is now sent, as far as there is room, and the rest is counted as missing.
+- every reviewer answered "no opinion".
+- no test had run. The headline said "and checked" anyway. It now says that no test was run.
+- an optional test had failed and a later run ended differently.
+- only the permissions or line endings of a file had changed, or a large file was renamed, and the reviewer was not told.
+- you checked working files (`--scope working`) and a link pointed to another file than during the test.
+- you ran `peerless check` as a Git hook and used `git commit -a` or `git commit FILE`. Git commits other content then, and Peerless looked at the usual index. **If you use the hook, please update.**
+
+**It did not always test exactly what was staged.** Files whose names keep them from reviewers, such as `auth.py`, `.gitignore` or anything called `session`, were missing from the private copy, so tests that need them failed. They are there now, and so are links inside the folder. Reviewers still never get these files. Private builds and comparisons still leave them out.
+
+**Also wrong**
+- With `--with node_modules` a passing test never counted as proof. Folders that Git ignores no longer spoil a result. Files you may have forgotten to stage still do.
+- Two different bugs in one answer could be shown as one.
+- Another target of a staged link, or another content of a private file, did not count as a new version.
+- A change of permissions only could not be reviewed and did not say why. Reviewers are now told about permissions.
+- `--set-aside` could miss a failed run, and results under a task name longer than 60 characters were not found again.
+
+**Safer**
+- **A test command could read most of your home folder**, although not send it anywhere. The home folder is now closed, except for common developer tools and what you name with `peerless test --read FOLDER`. Keychain, clipboard and app settings are closed too, and a test can no longer stop other programs. [What a test can still see](SECURITY.md#what-does-not). If a test of yours needs more, Peerless says so and names that option.
+- More kinds of passwords and keys are recognised, such as `DB_PASS=` and `sk_live_`.
+- Text in your project can no longer imitate the end of its block in a request.
+- The install line also compares the download with a sum in the script itself.
+
+**Easier to start**
+- `peerless review` asks only assistants that are installed and signed in, says who is not and how to sign in, and reports only those it really reached.
+- Without any assistant, passing tests are shown as such, and `peerless check --tests-only` works in a hook.
+- A failed test says what is probably missing: `--with node_modules`, your virtual environment or a folder in your home folder. Lines with a home path are shown with `~` and not hidden whole.
+- Saving a corrected command under the same name replaces the old one. It used to block the task until you deleted its records.
+- `--with` also works for a folder of which some files are staged. Such a run counts as mixed, because it is not only what Git will commit.
+- `peerless check --tests-only` can pass when only pictures or other non-text files are staged.
+- `peerless allow` also works for files such as `.gitignore`, `go.mod` and `.svg`.
+- Tests that use Git work. They used to fail inside the private copy.
+- `peerless help` shows the 12 commands you need most, `peerless help --all` every one. New: `peerless update`.
+- A new model setting or effort name from a provider no longer stops that provider.
+- A clearer README, guide and website.
+
 ## 6.0.1
 
 - **Fixed:** Ctrl+C while Peerless was loading or preparing printed a Python error. It now ends with one plain sentence and code 130, and cancels a review that had started.

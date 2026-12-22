@@ -446,6 +446,10 @@ def slices(resolver,rows,limit):
         nonlocal parts,visuals,used
         if parts or visuals:pages.append((parts,visuals))
         parts=[];visuals=[];used=0
+    for block in getattr(resolver,'diffs',[]) if rows is resolver.requests else []:
+        weight=len(pack(block).encode())
+        if used+weight>limit:finish()
+        parts.append(block);used+=weight
     for row in rows:
         k=row['path']
         if 'visual' in row:
@@ -548,7 +552,7 @@ def review(resolver,j,participants,ask,save,stop,settings,group,synopsis):
     if not plan:return block('empty mandatory evidence')
     j['delivery']=[];j['recovery']=[]
     j['coverage_table']=[dict(batch=n+1,images=[v['path'] for v in imgs],
-                      ranges=[[b['path'],b['first'],b['first']+len(b['lines'])-1] for b in rows]) for n,(rows,imgs) in enumerate(plan)]
+                      ranges=[[b['path'],b['first'],b['first']+len(b['lines'])-1] for b in rows if b['lines']]) for n,(rows,imgs) in enumerate(plan)]
     calls=(len(plan)+int(j['debate']))*len(participants)
     j['preflight'].update(minimum_calls=calls,batches=len(plan))
     if calls>j['budget']:return block(f'mandatory evidence needs {calls} calls, budget {j["budget"]}. No partial packet sent')
@@ -600,7 +604,7 @@ def review(resolver,j,participants,ask,save,stop,settings,group,synopsis):
             obj,imgs=jobs[p]
             receipt=next(a for a in reversed(j['calls']) if a['provider']==p)
             j['delivery'].append(dict(provider=p,batch=batch,phase=phase,
-                sources=[[q['path'],q['first'],q['first']+len(q['lines'])-1] for q in obj['evidence']['excerpts']],
+                sources=[[q['path'],q['first'],q['first']+len(q['lines'])-1] for q in obj['evidence']['excerpts'] if q['lines']],
                 images=receipt.get('images',[])))
             req=recovery_requests(result)
             for i,image in enumerate(imgs):

@@ -68,7 +68,7 @@ def call(name, request, timeout=120, stop=lambda: False):
     """One bounded request in an empty folder. Output that is not exactly one JSON object is refused."""
     allowed(name); x = registry()[name]; STATE.mkdir(parents=True, exist_ok=True, mode=0o700); home = Path(tempfile.mkdtemp(dir=STATE, prefix='worker-adapter-')).resolve()
     try:
-        (home / 'files').mkdir(); (home / 'tmp').mkdir(); args, isolation = checks.wrapped([x['command']], home, home / 'no-project'); env = dict(PATH='/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin', HOME=str(home), TMPDIR=str(home / 'tmp'), LANG='en_US.UTF-8', PEERLESS_ADAPTER=str(INTERFACE))
+        (home / 'files').mkdir(); (home / 'tmp').mkdir(); args, isolation = checks.wrapped([x['command']], home, home / 'no-project', read=checks.program(x['command'])); env = dict(PATH='/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin', HOME=str(home), TMPDIR=str(home / 'tmp'), LANG='en_US.UTF-8', PEERLESS_ADAPTER=str(INTERFACE))
         child = subprocess.Popen(args, cwd=home / 'files', env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True); begin = time.time(); data = pack(request).encode()
         while True:
             try: out, _ = child.communicate(data, timeout=0.3); break
@@ -115,16 +115,16 @@ def request(root, c, side, task):
         for x in v.scope.changes:
             f = v.folder / x['path']
             if x['path'] in v.scope.now and f.is_file() and f.stat().st_size < 400_000 and f.suffix in ('.py', '.json'): whole[x['path']] = f.read_text(errors='replace')
-        return v.scope, v.lines, dict(interface=INTERFACE, nonce=uuid.uuid4().hex[:16], task=task, evidence=dict(excerpts=ev['excerpts']), changed=v.lines, whole={}, static=static), whole, texts
+        return v.scope, v.lines, m['removed'], dict(interface=INTERFACE, nonce=uuid.uuid4().hex[:16], task=task, evidence=dict(excerpts=ev['excerpts']) | (dict(also_changed=staged.unseen(v.scope)) if v.scope.notes else {}), changed=v.lines, whole={}, static=static), whole, texts
 
 
 def review(store, root, caller, name, side='staged', task='', run='', timeout=120):
     """Ask one adapter and record it like any other reviewer."""
-    root = root_of(root); d = allowed(name, ('read', 'structured')); c = store.settings(root); scope, need, req, whole, texts = request(root, c, side, task or 'Review this change. Decide whether it is correct and complete.')
+    root = root_of(root); d = allowed(name, ('read', 'structured')); c = store.settings(root); scope, need, cut, req, whole, texts = request(root, c, side, task or 'Review this change. Decide whether it is correct and complete.')
     log = Journal(store, root, caller); run = log.current(label=run); job = 'A-' + uuid.uuid4().hex[:12]; now = track.seen(scope)
     log.append(run, 'scope.seen', dict(identity=scope.identity, scope=side, files=now['files'], omitted=scope.omitted), id=f'seen-{side}-{scope.identity}')
     log.append(run, 'review.requested', dict(review=job, reviewers=[name], identity=scope.identity, scope=side, blind=True, task=req['task'], extra=True), id='req-' + job); log.append(run, 'call.started', dict(review=job, reviewer=name, round=1, role='peer', left=0))
-    j = dict(job=job, scope='staged' if side == 'staged' else 'changes', seats=[name], binding=dict(project=log.project), run=run, rounds=[], calls=[], packets={}, focus=[], authors=[]); track.delivered(j, name, req)
+    j = dict(job=job, scope='staged' if side == 'staged' else 'changes', seats=[name], binding=dict(project=log.project), run=run, rounds=[], calls=[], packets={}, focus=[], authors=[], manifest=dict(removed=cut)); track.delivered(j, name, req)
     try:
         if name == 'local': raw, info = pack(local_rules(req | dict(whole=whole))), dict(seconds=0)
         else: raw, info = call(name, {k: v for k, v in req.items() if k not in ('whole', 'static')}, timeout)

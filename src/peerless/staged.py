@@ -9,10 +9,10 @@ here can tell whether a neighbouring folder has staged changes. The user's index
 """
 import contextlib, os, shutil, stat, tempfile, time
 from pathlib import Path
-from .evidence import STATE, Refused, boundary, digest, eligible, git, git_bytes, pack, repository, root_of
+from .evidence import STATE, Refused, boundary, digest, eligible, git, git_bytes, hook_index, pack, repository, root_of
 
 FILES, TOTAL, ONE = 2000, 12_000_000, 4_000_000          # a review view. Local checks use larger limits.
-KINDS = {'100644': 'file', '100755': 'file', '120000': 'symbolic link', '160000': 'submodule'}
+KINDS = {'000000': 'unreadable file', '100644': 'file', '100755': 'file', '120000': 'symbolic link', '160000': 'submodule'}
 AUTHOR = {f'GIT_{who}_{k}': v for who in ('AUTHOR', 'COMMITTER') for k, v in (('NAME', 'Peerless'), ('EMAIL', 'view@peerless.invalid'), ('DATE', '2000-01-01T00:00:00Z'))}
 
 
@@ -68,6 +68,7 @@ class Scope:
     def __init__(self, root, c, commit='', side='staged'):
         self.root = root_of(root); self.c = c; self.at = time.time(); self.commit = commit; self.side = 'commit' if commit else side; self.own = {}
         if not repository(self.root): raise Refused('this folder is not in a Git repository, so nothing can be staged')
+        if os.environ.get('GIT_INDEX_FILE') and not commit and not hook_index(self.root): raise Refused('Git was told to use the index in GIT_INDEX_FILE, and that one does not belong to this repository')
         parent = commit + '^' if commit else 'HEAD'
         for _ in range(4):
             seen = moment(self.root); self._look(commit, parent)
@@ -80,7 +81,7 @@ class Scope:
         if commit: after, conflicts = tree(self.root, commit), set()
         else: after, conflicts = index(self.root)
         if side == 'working' and not commit: after, conflicts = self._working(after, conflicts)
-        self.omitted = []; self.base = {}; self.now = {}; self.other = {}; self.hidden = []; edges = {}
+        self.omitted = []; self.base = {}; self.now = {}; self.other = {}; self.hidden = []; self.private = {}; self.links = {}; self.absent = []; edges = {}; sealed = []; left = []
         def allowed(path):
             for p in reversed(Path(path).parents):
                 if str(p) == '.': continue
@@ -92,10 +93,15 @@ class Scope:
         for path in sorted(set(before) | set(after) | conflicts):
             old, new = before.get(path), after.get(path); changed = old != new or path in conflicts
             text = eligible(path, c)                                          # the full rule first: it is true for nearly every file
-            if not allowed(path) or not text and not eligible(path, c, True): withheld += changed; self.hidden += [path] if changed else []; continue
+            inside = allowed(path)
+            if path in conflicts: self.absent.append(path)
+            elif new and inside and new[0] == '120000': self.links[path] = new
+            elif new and (not inside or KINDS.get(new[0]) != 'file'): self.absent.append(path); left.append([path, new])
+            elif new and not text and not eligible(path, c, True): self.private[path] = new          # withheld from reviewers, but part of what is tested here
+            if not inside or not text and not eligible(path, c, True): withheld += changed; self.hidden += [path] if changed else []; sealed += [[path, old, new]] if changed else []; continue
             kinds = {KINDS.get(x[0], 'unknown object') for x in (old, new) if x}
             if kinds - {'file'}:
-                if changed: self.omitted.append(dict(path=path, reason='/'.join(sorted(kinds - {'file'})) + ', content not followed'))
+                if changed: self.omitted.append(dict(path=path, reason='/'.join(sorted(kinds - {'file'})) + ', content not followed')); sealed.append([path, old, new])
                 continue
             if not text:
                 self.other[path] = new                                        # still part of the version and of local checks
@@ -106,27 +112,37 @@ class Scope:
             if new: self.now[path] = new
         if withheld: self.omitted.append(dict(count=withheld, reason='changed, withheld by name or by your exclusions. To see which: peerless allow'))
         self._added_without_content()
+        self.sealed = digest(pack(sealed)) if sealed else ''                      # never read, but another link target or private file is another version
+        self.beside = digest(pack([sorted(self.private.items()), sorted(self.links.items()), left])) if self.private or self.links or left else ''          # unchanged ones too: tests run with them
         self.changes = self._changes()
-        self.identity = digest(pack(['scope-1', self.side, self.commit, sorted(self.now.items()), sorted(self.base.items()), self.omitted, sorted((p, v) for p, v in self.other.items() if v), c.get('exclude'), c.get('boundaries'), c.get('allow', [])]))
+        self.identity = digest(pack(['scope-3', self.side, self.commit, sorted(self.now.items()), sorted(self.base.items()), self.omitted, sorted((p, v) for p, v in self.other.items() if v), c.get('exclude'), c.get('boundaries'), c.get('allow', []), self.sealed, self.beside]))
 
     def _added_without_content(self):
         """`git add -N` records a path but stages no content. It would not be committed."""
-        empty = [p for p, (_, oid) in self.now.items() if p not in self.base and oid.startswith(('e69de29bb2d1d6434b8b29ae775ad8c2e48c5391', '473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813'))]
+        empty = [p for p, v in [*self.now.items(), *self.other.items(), *self.private.items()] if v and p not in self.base and v[1].startswith(('e69de29bb2d1d6434b8b29ae775ad8c2e48c5391', '473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813'))]
         if not empty or self.side != 'staged': return
         head = git(self.root, 'rev-parse', '--verify', '-q', 'HEAD^{commit}', ok=(0, 1, 128)).strip() or git(self.root, 'hash-object', '-t', 'tree', '--stdin', stdin=b'').strip()
         real = set(git(self.root, 'diff-index', '--cached', '--ita-invisible-in-index', '--name-only', '--relative', '--no-renames', '-z', head, '--', '.').split('\0'))
         for p in empty:
-            if p not in real: del self.now[p]; self.omitted.append(dict(path=p, reason='added with --intent-to-add, no content staged'))
+            if p in real: continue
+            for m in (self.now, self.other, self.private): m.pop(p, None)
+            if eligible(p, self.c, True): self.omitted.append(dict(path=p, reason='added with --intent-to-add, no content staged'))
 
     def _working(self, after, conflicts):
         """Replace index entries by the bytes on disk, for tracked files that differ and for new files."""
         listed = lambda *a: set(git(self.root, *a).split('\0')) - {''}
         extra = listed('ls-files', '-z', '--others', '--exclude-standard', '--', '.'); out = dict(after)
         for path in sorted(listed('diff-files', '-z', '--name-only', '--relative', '--', '.') | extra | conflicts):
-            if not eligible(path, self.c) and not eligible(path, self.c, True): out.setdefault(path, ('100644', 'withheld')); continue          # private by name: not read
+            if not eligible(path, self.c) and not eligible(path, self.c, True):          # private by name: not read, only noticed
+                try: s = os.lstat(self.root / path); out[path] = ('100755' if s.st_mode & 0o100 else '100644', f'withheld-{s.st_size}-{s.st_mtime_ns}')
+                except OSError: out.pop(path, None)
+                continue
             try: raw = plain(self.root, path)
             except FileNotFoundError: out.pop(path, None); continue
-            except (OSError, Refused): out[path] = ('120000', 'unreadable'); continue
+            except (OSError, Refused):
+                try: raw = os.fsencode(os.readlink(self.root / path))          # where a link leads is what Git would store
+                except OSError: out[path] = ('000000', 'unreadable'); continue
+                oid = blob_id(raw, next((o for _, o in after.values()), '')); self.own[oid] = raw; out[path] = ('120000', oid); continue
             oid = blob_id(raw, next((o for _, o in after.values()), '')); self.own[oid] = raw
             out[path] = ('100755' if os.access(self.root / path, os.X_OK) else '100644', oid)
         return out, set()
@@ -153,7 +169,8 @@ class Scope:
         """The same for a staged version and for the commit made from it. Says nothing about where it was seen."""
         pick = lambda m: sorted((p, list(v)) for p, v in m.items())
         touched = {x['path'] for x in self.changes} | {x['was'] for x in self.changes if 'was' in x}
-        return dict(full=digest(pack([pick(self.base), pick(self.now), sorted((p, list(v)) for p, v in self.other.items() if v)])), patch=digest(pack([[p, self.base.get(p), self.now.get(p)] for p in sorted(touched)])))
+        extra = [self.sealed] if self.sealed else []; beside = [self.beside] if getattr(self, 'beside', '') else []
+        return dict(full=digest(pack([pick(self.base), pick(self.now), sorted((p, list(v)) for p, v in self.other.items() if v)] + extra + beside)), patch=digest(pack([[p, self.base.get(p), self.now.get(p)] for p in sorted(touched)] + extra)))
 
     def summary(self):
         return dict(scope=self.side, identity=self.identity, observed=self.at, changes=self.changes, omitted=self.omitted)
@@ -199,7 +216,7 @@ class Pair(Scope):
     """A private base folder and its changed version, read exactly like staged content."""
     def __init__(self, base, work, c, name):
         self.root = Path(work); self.c = {k: v for k, v in c.items() if k not in ('boundaries', 'registered')}; self.at = time.time(); self.commit = ''; self.side = name
-        self.own = {}; self.omitted = []; self.hidden = []; self.other = {}; self.base, self.now = {}, {}; self.raw = []
+        self.own = {}; self.omitted = []; self.hidden = []; self.other = {}; self.base, self.now = {}, {}; self.raw = []; self.sealed = ''
         private = set()
         for folder, out in ((Path(base), self.base), (Path(work), self.now)):
             every = {}
@@ -249,21 +266,55 @@ def write(folder, files, data, mode=0o400):
 
 
 def changed_lines(scope, data):
-    """Line ranges of the new version that the change touches. A reviewer must receive all of them."""
+    """Line ranges of the new version that the change touches. A reviewer must receive all of them. The scope also keeps how
+    many lines were removed, which changes nobody can read, and which lines contain our own marker for hidden text."""
     import difflib
-    out, binary = {}, []
+    out, binary = {}, []; scope.removed, scope.unread, scope.marked, scope.marked_removed, scope.notes = {}, {}, {}, {}, {}
+    def text(oid):
+        raw = data[oid]
+        if b'\0' in raw: return None, 'binary content'
+        try: return raw.decode(), ''
+        except UnicodeDecodeError: return None, 'not UTF-8 text'
     for x in scope.changes:
         path = x['path']
-        if path not in scope.now or scope.now[path][1] not in data: continue
-        new = data[scope.now[path][1]]; old = data.get(scope.base.get(x.get('was', path), ('', ''))[1], b'')
-        try: a, b = old.decode().splitlines(), new.decode().splitlines()
-        except UnicodeDecodeError: binary.append(path); continue
-        if b'\0' in new: binary.append(path); continue
-        spans = []
-        for tag, _, _, i, j in difflib.SequenceMatcher(None, a, b, autojunk=len(a) * len(b) > 4_000_000).get_opcodes():
+        was, now = (m.get(p, ('', ''))[1] for m, p in ((scope.base, x.get('was', path)), (scope.now, path)))
+        if any(o and o not in data for o in (was, now)): scope.unread[path] = 'too large or not available'; continue
+        (a, bad), (b, worse) = (text(o) if o else ('', '') for o in (was, now))
+        if bad or worse: scope.unread[path] = bad or worse; binary.append(path); continue
+        full, a, b = (a.splitlines(True), b.splitlines(True)), a.splitlines(), b.splitlines(); ends = 0; note = []
+        spans = []; gone = own = 0; mark = lambda l: '[redacted]' in l or '[withheld]' in l
+        for tag, n, o, i, j in difflib.SequenceMatcher(None, a, b, autojunk=len(a) * len(b) > 4_000_000).get_opcodes():
+            if tag == 'equal': ends += sum(p != q for p, q in zip(full[0][n:o], full[1][i:j]))
             if tag != 'equal' and b: lo, hi = (i + 1, j) if j > i else (max(1, i), min(len(b), i + 1)); spans.append([lo, hi])
-        out[path] = spans
+            if tag in ('replace', 'delete'): gone += o - n; own += sum(map(mark, a[n:o]))
+        modes = [m[p][0] if p in m else '' for m, p in ((scope.base, x.get('was', path)), (scope.now, path))]
+        if 'was' in x: note.append('renamed from ' + x['was'])
+        if modes[1] == '100755' != modes[0]: note.append('is now executable')
+        elif modes == ['100755', '100644']: note.append('is no longer executable')
+        if now and ends: note.append(f'{ends} otherwise unchanged lines have another line ending, or the last newline came or went')
+        crlf = [sum(l.endswith('\r\n') for l in side) for side in full]
+        if now and crlf[1] and not crlf[0]: note.append(f'{crlf[1]} lines now end in CRLF, which numbered lines do not show')
+        if note: scope.notes[path] = '; '.join(note)
+        scope.removed[path] = gone; scope.marked[path] = {n: l for n, l in enumerate(b, 1) if mark(l)}; scope.marked_removed[path] = own
+        if now: out[path] = spans
     return out, binary
+
+
+def removals(scope, paths):
+    """What the change removes from these files. Whole files are sent as numbered lines, and those cannot show what is gone."""
+    from .evidence import diff_parts, removed_lines, scrub
+    parts, count = [], {}
+    for x in scope.changes:
+        if x['path'] not in paths or not getattr(scope, 'removed', {}).get(x['path']): continue
+        ids = scope.base[x.get('was', x['path'])][1], scope.now[x['path']][1]; data = scope.blobs(ids)
+        pieces = diff_parts('staged', *(scrub(data[i].decode())[0] for i in ids)); count[x['path']] = sum(len(removed_lines(p)) for p in pieces)
+        parts += [dict(path=x['path'], first=1, lines=[], changes=p) for p in pieces]
+    return parts, count
+
+
+def unseen(scope):
+    """Changes that numbered lines cannot show: permissions and line endings. Sent next to them, so many that a request stays small."""
+    return [dict(path=p, change=n) for p, n in sorted(getattr(scope, 'notes', {}).items())[:60]]
 
 
 class View:
@@ -279,14 +330,17 @@ class View:
     def _build(self, keep):
         base = {p: v for p, v in self.scope.base.items() if p in keep}; now = {p: v for p, v in self.scope.now.items() if p in keep}; d = self.folder
         data = self.scope.blobs([o for m in (base, now) for _, o in m.values()]); self.lines, binary = changed_lines(self.scope, data)
-        self.dropped += [dict(path=p, reason='binary content') for p in binary]
+        self.scope.unread.update({d['path']: d['reason'] for d in self.dropped}); self.dropped += [dict(path=p, reason=self.scope.unread[p]) for p in binary]
         git(d, 'init', '-q', '--initial-branch=staged', '--object-format=' + ('sha256' if any(len(o) == 64 for o in data) else 'sha1'))
         self._store(d, data)
         def load(files):
             git(d, 'read-tree', '--empty'); git(d, 'update-index', '-z', '--index-info', stdin=b''.join(f'{m} {o}\t{p}\0'.encode() for p, (m, o) in files.items()))
         load(base); root = git(d, 'write-tree').strip()
         commit = git_bytes(d, 'commit-tree', root, stdin=b'staged base\n', extra=AUTHOR).decode().strip(); git(d, 'update-ref', 'HEAD', commit)
-        load(now); write(d, now, data)
+        load(now)
+        for p, v in now.items():
+            try: write(d, {p: v}, data)
+            except (FileExistsError, NotADirectoryError, IsADirectoryError): self.scope.unread[p] = 'its name and that of another file are the same on this disk'; self.dropped.append(dict(path=p, reason=self.scope.unread[p]))
     @staticmethod
     def _store(d, data):
         """Write many blobs in one Git process."""
@@ -339,9 +393,42 @@ def difference(root, c, manifest, scope='staged', subject=None):
     return sorted(p for p in set(a) | set(b) if [list(x) if x else None for x in a.get(p, ())] != [list(x) if x else None for x in b.get(p, ())]) or ['committed base or unchanged files']
 
 
-def export(root, c, folder, commit='', side='staged'):
-    """Copy all staged files of the opened folder for a local check. Returns the scope and what was left out."""
-    s = Scope(root, c, commit, side); keep, dropped, _ = s.select(everything=True)
+def export(root, c, folder, commit='', side='staged', whole=False):
+    """Copy all staged files of the opened folder for a local check. Returns the scope and what was left out.
+    whole: also files whose names keep them from reviewers, such as auth.py. Only for a test here. What it prints goes to whoever started it."""
+    s = Scope(root, c, commit, side); keep, dropped, _ = s.select(everything=True); s.absent = set(s.absent) | set(s.now) - keep
     files = {p: v for p, v in s.now.items() if p in keep} | {p: v for p, v in s.other.items() if v}; folder.mkdir(parents=True, exist_ok=True)
-    write(folder, files, s.blobs([o for _, o in files.values()], 600_000_000), 0o600)
-    return s, dropped
+    if whole:
+        for p, (mode, oid) in s.private.items():
+            if oid.startswith('withheld-'):
+                try: raw = plain(s.root, p); at = os.lstat(s.root / p)
+                except (OSError, Refused): s.absent.add(p); continue
+                if oid != f'withheld-{at.st_size}-{at.st_mtime_ns}': raise Refused(f'{p} was changed while it was copied. Try again')
+                oid = blob_id(raw, ''); s.own[oid] = raw
+            files[p] = (mode, oid)
+    data = s.blobs([o for _, o in files.values()], 600_000_000)
+    for p, v in files.items():
+        try: write(folder, {p: v}, data, 0o600)
+        except (KeyError, FileExistsError, NotADirectoryError, IsADirectoryError): s.absent.add(p)          # not in this clone, or two names that are one on this disk
+    if whole:
+        made = []; targets = s.blobs([o for _, o in s.links.values()])
+        for p, (_, oid) in s.links.items():
+            to = os.fsdecode(targets.get(oid, b'/'))
+            if os.path.isabs(to) or not place(folder, p): s.absent.add(p); continue
+            try: os.symlink(to, folder / p); made.append(p)
+            except (OSError, ValueError): s.absent.add(p)
+        top = os.path.realpath(folder); bad = True
+        while bad:                                                            # judged by where the disk really leads, once all are there
+            bad = [p for p in made if not (os.path.realpath(folder / p) + '/').startswith(top + '/')]
+            for p in bad: os.unlink(folder / p); made.remove(p); s.absent.add(p)
+    s.absent = sorted(s.absent); return s, dropped
+
+
+def place(folder, rel):
+    """Make the folders above this path, never through a link: that could end outside the copy. False when it cannot be placed."""
+    at = folder
+    for part in Path(rel).parts[:-1]:
+        at = at / part
+        if at.is_symlink() or at.exists() and not at.is_dir(): return False
+        at.mkdir(exist_ok=True)
+    return not os.path.lexists(folder / rel)

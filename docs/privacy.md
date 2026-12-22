@@ -1,8 +1,8 @@
 # What leaves your computer
 
-## Never, unless you ask for a review, recheck, challenge or build
+## Nothing, until you ask an assistant something
 
-`demo`, `status`, `check`, `test`, `findings`, `settle`, `trace`, `receipt`, `live`, `replay` and `setup` make no network request. Only `setup --probe` may: it asks that assistant's program whether it is signed in. Peerless has no server, no account and no usage statistics.
+`demo`, `status`, `check`, `test`, `findings`, `settle`, `trace`, `receipt`, `live`, `replay` and `setup` make no network request. Two options do: `setup --probe` asks that assistant's program whether it is signed in, and `demo --with` sends the sample project to the assistant you name. What sends something from your project is `review`, `recheck`, `challenge`, `ask`, `followup`, `plan review`, `build start` and `build inspect`, and the same actions in the local page or from your assistant. Peerless has no server, no account and no usage statistics.
 
 ## When you do ask
 
@@ -47,7 +47,7 @@ A review of working changes or of the whole project, and a build, can include un
 
 Before 6.0.1, recent commit messages, names of uncommitted files and open handoff notes went along with every review that was not blind, and this page did not say so. That was wrong. Now commit messages and handoff notes are sent only when you ask for project memory. Before 6.0.1 a blind review with two reviewers could also have a second round, in which each saw what the other had said. Now it has one round.
 
-The assistant you work in sees everything Peerless answers there, including notes and findings. Each assistant's own program may also send its provider sign-in and system details, such as its working folder, whose path contains your user name. Before the first preview, Peerless may ask that program which models it offers. Nothing from your project is sent for that.
+The assistant you work in sees everything Peerless answers there, including notes, findings and the last lines of a saved check that failed. Each assistant's own program may also send its provider sign-in and system details, such as its working folder, whose path contains your user name. Before the first preview, Peerless may ask that program which models it offers. Nothing from your project is sent for that.
 
 In a blind review no reviewer is told what another one said.
 
