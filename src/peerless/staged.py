@@ -301,6 +301,13 @@ class View:
     def __exit__(self, *a): self.close()
 
 
+def nothing(side, omitted=()):
+    """Why there is nothing to review. A staged picture is staged, only not reviewed as text."""
+    if not omitted: return 'nothing is staged in this folder' if side == 'staged' else 'there are no changes in this folder'
+    named = [f"{o.get('path') or str(o.get('count')) + ' files'} ({o['reason']})" for o in omitted[:3]]; rest = len(omitted) - 3
+    return ('there are staged changes' if side == 'staged' else 'there are changes') + ', but none that a reviewer can read: ' + '; '.join(named) + (f'; and {rest} more' if rest > 0 else '')
+
+
 @contextlib.contextmanager
 def source(root, c, scope, subject=None):
     """The folder that evidence is read from: the project itself, or a view of what is staged or proposed."""

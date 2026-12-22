@@ -46,6 +46,7 @@ def sentence(d):
 def next_step(d):
     codes = {r['code'] for r in d['reasons']}; out = d['decision']; s = '' if d['scope'] == 'staged' else ' --scope ' + d['scope']
     if out == 'unavailable': return 'Open a folder inside a Git repository, or use: peerless ask "your question"'
+    if d.get('unreadable'): return 'look at it yourself. Your own tests still run on it: peerless test'
     if out == 'nothing_staged': return f'git add <files>, or look at the {d["unstaged"]} unstaged files: peerless status --scope working' if d.get('unstaged') else 'git add <files>, then: peerless status'
     if 'waiting' in codes: return 'peerless live     watch the answers arrive'
     if 'check_failed' in codes: return 'Fix the failing check, stage the fix, then: peerless test' + s

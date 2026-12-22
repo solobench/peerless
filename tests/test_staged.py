@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, sys, tempfile, time, unittest
 from pathlib import Path as P
 from unittest.mock import patch
 from test_adaptive import catalog
-from peerless import checks, demo, registry, staged, track
+from peerless import checks, demo, registry, show, staged, track
 from peerless.engine import Store, run
 from peerless.evidence import Refused, config, snapshot
 
@@ -80,6 +80,10 @@ class StagedContent(Repo):
 
     def test_nothing_staged_sends_nothing(self):
         self.f.write_bytes(BAD); sent, q = self.review(); self.assertEqual(sent, []); self.assertIn('nothing is staged', self.s.view(self.r, 'claude', q['job'], 'detail')['reason']); d = self.standing(); self.assertEqual((d['decision'], d['unstaged']), ('nothing_staged', 1))
+
+    def test_a_staged_picture_is_not_called_nothing(self):
+        (self.app / 'icon.svg').write_text('<svg/>'); self.g('add', 'app/icon.svg'); sent, q = self.review(); self.assertEqual(sent, [])
+        self.assertRegex(self.s.view(self.r, 'claude', q['job'], 'detail')['reason'], r'there are staged changes, but none that a reviewer can read: app/icon.svg \(file type'); text = show.standing(self.standing()); self.assertIn('not text a reviewer can read', text); self.assertNotIn('Nothing is staged', text)
 
 
 class RealRepositories(Repo):

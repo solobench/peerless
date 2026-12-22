@@ -533,7 +533,7 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
         if scope in ('staged','candidate'):
             # Every reader below gets a private copy of the staged content, so the working files cannot slip in.
             view=staged.view(root,c,scope,j.get('subject'));src=view.folder;c=view.settings;scope='changes';j['staged']=view.describe();observed=(view.scope,view.lines);agreed(j,view.scope.identity,root)
-            if not view.scope.changes:raise Refused('nothing is staged in this folder' if j['scope']=='staged' else 'this candidate changes nothing')
+            if not view.scope.changes:raise Refused(staged.nothing('staged',view.scope.omitted) if j['scope']=='staged' else 'this candidate changes nothing')
         if j['scope']=='project':agreed(j,None,root)
         old=parent['manifest']['files'] if parent else None
         # Older running MCP hosts also launch a fresh worker from this release.

@@ -108,7 +108,9 @@ def plan_review(store, root, caller, chosen, side, task, models=None, efforts=No
     """What a review would send, to whom, and at most how many calls. No network and no model."""
     from . import brief, peers
     scope = {'staged': 'staged', 'working': 'changes'}[side]; now = track.observe(root, store.settings(root), side)
-    if now['state'] == 'empty': raise Refused('nothing is staged in this folder' if side == 'staged' else 'there are no changes in this folder')
+    if now['state'] == 'empty':
+        from . import staged
+        raise Refused(staged.nothing(side, now['omitted']))
     if now['state'] != 'ok': raise Refused(now['reason'])
     from . import registry
     ready = peers.available(store.settings(root)); known = brief.cache(); ask = [r for r in chosen if not ready.get(r) and not (known.get(r) or {}).get('models')]

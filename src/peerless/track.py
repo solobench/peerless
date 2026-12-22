@@ -230,5 +230,6 @@ def standing(store, root, caller='claude', side='staged', run=''):
     if now['state'] == 'ok' and side == 'staged':
         d['working_differs'] = scope.divergent()
     elif now['state'] == 'empty' and side == 'staged':
+        if now.get('omitted'): d['unreadable'] = True; d['headline'] = 'What is staged here is not text a reviewer can read'; d['reasons'] = [dict(code='nothing_staged', text=staged.nothing(side, now['omitted']))]
         other = observe(root, c, 'working'); d['unstaged'] = len(other.get('changes', []))
     return d

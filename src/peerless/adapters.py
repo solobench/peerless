@@ -110,7 +110,7 @@ def local_rules(request):
 def request(root, c, side, task):
     """The same packet format that the built-in reviewers get."""
     with staged.View(root, c, side=side) as v:
-        if not v.scope.changes: raise Refused('nothing is staged in this folder' if side == 'staged' else 'there are no changes in this folder')
+        if not v.scope.changes: raise Refused(staged.nothing(side, v.scope.omitted))
         m, ev, texts = snapshot(v.folder, task, 'changes', v.settings); static = constants_checks(texts, texts); whole = {}
         for x in v.scope.changes:
             f = v.folder / x['path']

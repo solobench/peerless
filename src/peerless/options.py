@@ -9,7 +9,7 @@ KINDS = ('two blind reviewers', 'one named reviewer', 'affected issues only', 't
 def packets(root, c, side, task, caller, seats, mode):
     """The real packets for these reviewers, and which changed lines each one would miss."""
     with staged.View(root, c, side=side) as v:
-        if not v.scope.changes: raise Refused('nothing is staged in this folder' if side == 'staged' else 'there are no changes in this folder')
+        if not v.scope.changes: raise Refused(staged.nothing(side, v.scope.omitted))
         from . import memory
         route = planner.classify(task, caller, mode, seats[0] if len(seats) == 1 else '', False, False, False, 'changes', 'both' if len(seats) > 1 else 'single'); route['peers'] = seats
         m, ev, texts = snapshot(v.folder, task, 'changes', v.settings); m['project'] = 'preview'; nodes = {k: memory.describe(k, t) for k, t in texts.items()}; target = meter.settings()['envelopes'][route['route']][0]
