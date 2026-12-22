@@ -1,0 +1,3 @@
+# Made-up values in tests of the redaction, looked at one by one. Each line is one place in one commit.
+63ff45299ce560b97ef9b5b83587db2796cd3bd8:tests/test_verdict.py:generic-api-key:58
+63ff45299ce560b97ef9b5b83587db2796cd3bd8:tests/test_verdict.py:curl-auth-user:290
