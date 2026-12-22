@@ -21,6 +21,8 @@ It is local, quick and changes nothing. The exit code says why:
 | 6 | you accepted this version yourself with `peerless waive --reason "..."` |
 | 8 | nothing is staged |
 
+If a command you only tried fails, it counts too. Set it aside with `peerless test "the command" --set-aside "why"`. Status, check and receipts keep showing that you did.
+
 To use it in a Git hook, put `peerless check || exit 1` into your own `.git/hooks/pre-commit`. Peerless never adds a hook for you.
 
 ## Test what is staged

@@ -82,6 +82,7 @@ def on_disk(path):
     finally:os.close(fd)
 def root_of(path):
     p=P(path)
+    if p.is_absolute() and not p.is_dir():raise Refused(f'there is no folder {p.name}')
     if not p.is_absolute() or '..' in p.parts or p.resolve(strict=True)!=p or not p.is_dir():
         raise Refused("provide one canonical absolute folder, without links or traversal")
     p=on_disk(p)

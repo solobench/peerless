@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS commands(project TEXT, name TEXT, command TEXT, extra
 CREATE TABLE IF NOT EXISTS allowed(project TEXT, path TEXT, PRIMARY KEY(project,path));
 CREATE INDEX IF NOT EXISTS event_project ON events(project,run,seq)"""
 KINDS = set('''run.opened run.labelled scope.seen review.requested review.answered review.failed review.finished review.cancelled call.started call.finished
- check.started check.finished finding.decided finding.linked waived revoked imported requirement.added note.queued note.collected note.handled
+ check.started check.finished check.set_aside finding.decided finding.linked waived revoked imported requirement.added note.queued note.collected note.handled
  plan.saved plan.reviewed plan.approved plan.withdrawn build.started build.produced build.checked build.inspected build.integrated build.rolled_back
  handoff.offered handoff.taken owner.released message challenge.previewed challenge.sent challenge.answered branch.created trace.declared stop.requested'''.split())
 PRIVATE = {'note.queued', 'note.collected', 'note.handled'}          # never sent to a reviewer and never exported

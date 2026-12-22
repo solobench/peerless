@@ -100,7 +100,7 @@ class Example:
     def reviewers(self, **how): (self.state / MARK).write_text(json.dumps(how))
     def peerless(self, *a, ok=None):
         r = subprocess.run([sys.executable, '-m', 'peerless', *a], cwd=self.repo, env=self.env, capture_output=True, text=True)
-        if ok is not None and r.returncode not in ok: raise Refused('the example failed: ' + (r.stderr or r.stdout)[-400:])
+        if ok is not None and r.returncode not in ok: raise Refused('the example failed: ' + ' '.join((r.stderr or r.stdout).splitlines()[-3:]))
         return r
     def close(self): shutil.rmtree(self.folder, ignore_errors=True)
 

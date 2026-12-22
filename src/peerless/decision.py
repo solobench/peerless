@@ -101,9 +101,10 @@ def decide(events, scope, requirements=None):
         elif s.get('pending') and s.get('pending_identity') == now: row['again'] = True          # asked once more about this version, and the answer is still open
         reviewers.append(row)
     # --- checks: only a run on these exact bytes counts
-    checks, runs = [], {}
+    checks, runs, aside = [], {}, {}
     for e in live:
-        if e['kind'] == 'check.finished': runs.setdefault(e['data']['check'], []).append(e)
+        if e['kind'] == 'check.finished': runs.setdefault(e['data']['check'], []).append(e); aside.pop(e['data']['check'], None)
+        elif e['kind'] == 'check.set_aside' and runs.pop(e['data']['check'], None): aside[e['data']['check']] = e['data']          # by the user, with a reason, and always shown. A new run counts again
     for key, es in runs.items():
         last = es[-1]['data']; here = [e['data'] for e in es if e['data'].get('identity') == now]; outcomes = [d['outcome'] for d in here]
         row = dict(check=key, name=last.get('name', key), required=any(e['data'].get('required') for e in es), attempts=len(here), covers=sorted({c for e in es for c in e['data'].get('covers', [])}), environment=last.get('environment'))
@@ -114,8 +115,8 @@ def decide(events, scope, requirements=None):
         checks.append(row)
     for need in requirements or []:                                        # a required check that never ran leaves no event, and an optional earlier run does not make it optional
         for row in checks:
-            if row['check'] == need['check']: row['required'] = True
-        if need['check'] not in runs: checks.append(dict(check=need['check'], name=need['name'], required=True, attempts=0, covers=[], environment=None, state='not run on this version'))
+            if row['check'] == need['check']: row.update(required=True, saved=True)
+        if need['check'] not in runs: checks.append(dict(check=need['check'], name=need['name'], required=True, saved=True, attempts=0, covers=[], environment=None, state='not run on this version'))
     # --- findings: an issue stays until someone independent closes it on this content, or the user decides
     issues, alias = {}, {}
     for e in live:
@@ -193,6 +194,8 @@ def decide(events, scope, requirements=None):
     underlying = out
     if waiver and out in ('changes_requested', 'stale', 'incomplete'): out = 'waived'
     if any(r.get('solo') and r['state'] == 'current' for r in reviewers): reasons.append(dict(code='same_assistant', text='the review came from a fresh session of the same assistant. A different assistant would be a stronger second opinion', informational=True))
+    if out not in ('nothing_staged', 'unavailable'):
+        for d in aside.values(): reasons.append(dict(code='check_set_aside', text=f"{d['name']} was set aside by you: {d['reason']}", informational=True))
     for e in late: reasons.append(dict(code='ignored_late_result', text=f"{name(e['data'].get('reviewer', ''))} result was not used: {e['why']}".strip(), informational=True))
     for e in live:
         if e['kind'] == 'imported': reasons.append(dict(code='unsigned_report', text='an imported report is listed as advice only', informational=True))

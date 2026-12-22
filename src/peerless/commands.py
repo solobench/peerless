@@ -30,7 +30,7 @@ def host():
 def seats(args):
     """(coordinator, reviewers). The coordinator's provider never reviews, so the author should be the coordinator."""
     chosen = who(args.reviewers) if getattr(args, 'reviewers', '') else preferences()['reviewers']; author = who(args.author)[0] if getattr(args, 'author', '') else host() or preferences()['author']
-    if author and author in chosen: raise Refused(f'{decision.name(author)} wrote or coordinates this change, so it cannot also be the independent reviewer')
+    if author and author in chosen: raise Refused(f'{decision.name(author)} wrote or coordinates this change, so it cannot also be the independent reviewer. If another assistant wrote it: --author NAME')
     caller = author or next(p for p in ('claude', 'codex', 'antigravity') if p not in chosen)
     others = [p for p in PROVIDERS if p != caller]
     if not chosen:
@@ -57,6 +57,7 @@ def add(sub):
     x.add_argument('--save', default='', metavar='NAME', help='remember this command for this folder'); x.add_argument('--with', dest='extra', action='append', default=[], metavar='PATH', help='also copy an untracked folder such as node_modules')
     x.add_argument('--covers', action='append', default=[], metavar='ID', help='finding or requirement this check proves'); x.add_argument('--optional', action='store_true'); x.add_argument('--timeout', type=int, default=300)
     x.add_argument('--no-sandbox', action='store_true', help='run without isolation. Only for commands you trust')
+    x.add_argument('--set-aside', dest='aside', default='', metavar='WHY', help='do not run it: its earlier results stop counting. Always shown, with your reason')
     x = cmd('findings', 'List reported issues and whether they still apply'); scope(x)
     x = cmd('recheck', 'Ask one fresh reviewer whether earlier issues are gone', False); anyway(x); x.add_argument('ids', nargs='*', metavar='ID'); x.add_argument('--root', dest='root', default='.'); scope(x); people(x); x.add_argument('--yes', action='store_true')
     x = cmd('decide', 'Set a finding aside, reopen it, or join two', False); x.add_argument('id'); x.add_argument('decision', choices=['reject', 'accept-risk', 'reopen', 'same-as']); x.add_argument('other', nargs='?', default=''); x.add_argument('--reason', default=''); x.add_argument('--root', dest='root', default='.')
@@ -110,7 +111,7 @@ def plan_review(store, root, caller, chosen, side, task, models=None, efforts=No
     scope = {'staged': 'staged', 'working': 'changes'}[side]; now = track.observe(root, store.settings(root), side)
     if now['state'] == 'empty':
         from . import staged
-        raise Refused(staged.nothing(side, now['omitted']))
+        raise Refused(staged.nothing(side, now['omitted']) + ('. Look at it yourself. Your own tests still run on it: peerless test "your command"' if now['omitted'] else '. Next: git add <files>, then peerless review' if side == 'staged' else ''))
     if now['state'] != 'ok': raise Refused(now['reason'])
     from . import registry
     ready = peers.available(store.settings(root)); known = brief.cache(); ask = [r for r in chosen if not ready.get(r) and not (known.get(r) or {}).get('models')]
@@ -200,6 +201,7 @@ def perform(args, store):
         return 0 if d['decision'] == ('changes_requested' if args.wrong_fix else 'verified') else 1
     at = getattr(args, 'at', '') or getattr(args, 'root', '.')
     if name == 'test' and not getattr(args, 'at', '') and args.root not in ('.',) and not args.command: args.command, at = args.root, '.'         # peerless test "command"
+    if name == 'test' and args.command and at == args.root and not Path(at).is_dir(): raise Refused(f'put the whole command in quotes: peerless test "{args.root} {args.command}"')
     anywhere = name in ('setup', 'support') or name == 'adapter' and args.action != 'ask'          # these are about this computer, not about a project
     try: root = root_of(Path(at).resolve())
     except Refused:
@@ -214,6 +216,7 @@ def perform(args, store):
         d = track.standing(store, root, side=args.scope, run=args.run); emit(args, d['findings'], show.findings(d)); return 0
     if name == 'test':
         known = checks.saved(store, root); todo = []
+        if args.aside: return aside(args, store, root, known, log())
         if args.save:
             if not args.command: raise Refused('name the command to remember')
             checks.save(store, root, args.save, args.command, args.extra, not args.optional); known = checks.saved(store, root)
@@ -257,10 +260,24 @@ def perform(args, store):
         if not args.yes:
             if sys.stdin.isatty() and not args.json: p['confirm'] = 'type y to send this, or press Enter to send nothing'
             emit(args, p, show.preview(p))
-            if args.json or not confirm('Send this now? [y/N]'): return 0
+            if args.json: return 0
+            if not confirm('Send this now? [y/N]'):
+                if sys.stdin.isatty() and sys.stdout.isatty(): print('Nothing was sent. The preview is there again whenever you want: peerless ' + name)
+                return 0
             if track.observe(root, store.settings(root), side).get('identity') != p['identity']: raise Refused('the files changed since the preview. Look at the new preview first')
         send(store, root, caller, chosen, side, task, args, focus, p['identity']); d = track.standing(store, root, caller, side, args.run); emit(args, d, show.standing(d, sent=chosen)); return 0
     raise Refused('unknown command')
+
+
+def aside(args, store, root, known, j):
+    """A command that was only tried should not block this task for ever. Recorded with a reason and always shown."""
+    from . import checks
+    if not args.command: raise Refused('name the check: peerless test "its name" --set-aside "why"')
+    run = j.current(create=False, label=args.run); seen = {e['data']['name']: e['data']['check'] for e in j.events(run) if e['kind'] == 'check.finished'} if run else {}
+    key = seen.get(args.command)
+    if not key: raise Refused(f'no result of "{args.command}" in this task. See: peerless status')
+    if args.command in known: raise Refused(f'{args.command} is a saved check of this folder, so it stays. To accept this version without it: peerless waive --reason "why"')
+    j.append(run, 'check.set_aside', dict(check=key, name=args.command, reason=args.aside)); d = track.standing(store, root, run=args.run); emit(args, d, show.standing(d)); return 0
 
 
 def allow(args, store, root):

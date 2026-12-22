@@ -1,5 +1,5 @@
 """Plain terminal output. Decision first, then the exact gap, then one next step. No color is ever needed to read it."""
-import os, shutil, sys, textwrap, time
+import os, shlex, shutil, sys, textwrap, time
 from .decision import name, join
 from .progress import WORDS, line as line_of
 
@@ -49,7 +49,9 @@ def next_step(d):
     if d.get('unreadable'): return 'look at it yourself. Your own tests still run on it: peerless test'
     if out == 'nothing_staged': return f'git add <files>, or look at the {d["unstaged"]} unstaged files: peerless status --scope working' if d.get('unstaged') else 'git add <files>, then: peerless status'
     if 'waiting' in codes: return 'peerless live     watch the answers arrive'
-    if 'check_failed' in codes: return 'Fix the failing check, stage the fix, then: peerless test' + s
+    if 'check_failed' in codes:
+        bad = next((c['name'] for c in d['checks'] if c['state'] == 'failed' and not c.get('saved')), '')
+        return 'Fix the failing check, stage the fix, then: peerless test' + s + (f'. If it was only a try: peerless test {shlex.quote(bad)} --set-aside "why"' if bad else '')
     if (d.get('progress') or {}).get('stop'): return d['progress']['stop']['next']
     if 'finding_open' in codes: return 'Fix or reject the finding. To see the evidence: peerless findings'
     if 'never_reviewed' in codes: return f'peerless review{s}     shows what would be sent before anything is sent'
@@ -129,7 +131,7 @@ def check(r, on=None):
     on = color() if on is None else on
     good = r['outcome'] == 'passed'
     head = paint({'passed': 'PASSED', 'failed': 'FAILED', 'error': 'DID NOT RUN' if 'never ran' in r['why'] or 'not found' in r['why'] else 'STOPPED'}[r['outcome']], '1;32' if good else '1;31', on)
-    where = {'staged': 'the staged files', 'working': 'the working files', 'commit': 'the committed files'}.get(r['target'], r['target'])
+    where = {'staged': 'the staged files' if r.get('files') or r.get('omitted') else 'the last commit, because nothing is staged', 'working': 'the working files', 'commit': 'the committed files'}.get(r['target'], r['target'])
     out = [f"{head}  {r['name']}  on {where}, {r['seconds']} s"]
     if r['why']: out.append(wrap(r['why'], '  '))
     if r['mixed']: out.append(wrap('These were copied from your working folder, so this run does not prove the staged version alone: ' + ', '.join(r['mixed']), '  '))

@@ -10,6 +10,7 @@
 - **Confirmed problems first.** Findings that a failing check shows, or that two companies' assistants reported separately, come before the rest. A serious one is never cut from the list.
 - **Fixed:** an interrupted start or a crashed review no longer blocks the folder, Ctrl+C on `peerless ask` really stops the review, and Ctrl+C while installing puts your assistants' settings and the earlier version back.
 - **Fixed:** two different problems on the same line were shown as one. A staged picture was called "nothing is staged". `peerless forget` left behind file and function names noted by a preview.
+- **Fewer dead ends.** A mistyped command, a test command without quotes, nothing staged, and saying no to a review now each name the next step. A command you only tried can be set aside with a reason, and that stays visible. `peerless forget` asks first in a terminal.
 - **One line to try, one line to install.** `get.sh` picks the right download and checks its published sum before anything runs.
 - **A website** where you can use the workspace with a scripted example before you install anything.
 - A new README and new pictures, also for phones and dark mode.

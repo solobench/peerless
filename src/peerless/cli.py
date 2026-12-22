@@ -12,7 +12,7 @@ if _usual is signal.default_int_handler: signal.signal(signal.SIGINT, _quiet)
 import sys, os
 from pathlib import Path as P
 os.umask(0o077)
-import argparse, json, subprocess as sp, tempfile, time
+import argparse, json, re, subprocess as sp, tempfile, time
 from .engine import Store, run, FINAL
 from . import __version__
 from .evidence import BASE, HOME, STATE, PROVIDERS, on_disk, root_of, config, clean, Refused, pack
@@ -158,7 +158,21 @@ def serve(caller):
         return doctor(include_models,refresh)
     m.run(transport='stdio')
 
+class Parser(argparse.ArgumentParser):
+    """Says what to do, instead of listing sixty commands."""
+    def error(self,message):
+        bad=re.search(r"argument cmd: invalid choice: '([^']*)'",message)
+        if bad:
+            import difflib
+            from . import help as words
+            near=difflib.get_close_matches(bad[1],[v for _,rows in words.GROUPS for v,_ in rows],1)
+            message=f'there is no command {bad[1]}.'+(f' Did you mean: peerless {near[0]}' if near else '')+'\nAll commands: peerless help'
+        elif self.prog=='peerless' and len(sys.argv)>2 and sys.argv[1]=='test' and 'unrecognized' in message:message='put the whole command in quotes, for example: peerless test "python -m pytest -q"'
+        else:message+=f'\nOptions: {self.prog} --help'
+        print(message,file=sys.stderr);sys.exit(2)
+
 def main():
+    if len(sys.argv)==3 and sys.argv[1]=='help':sys.argv[1:]=[sys.argv[2],'--help']
     if len(sys.argv)==4 and sys.argv[1]=='hook':
         if os.getenv('PEERLESS_CHILD'):return
         try:lifecycle.hook(Store(),sys.argv[2],sys.argv[3],json.loads(sys.stdin.buffer.read(1048576)))
@@ -173,7 +187,7 @@ def main():
     if sys.argv[1:] in ([],['help'],['-h'],['--help'],['--version']):
         from . import help as words
         print(f'Peerless {__version__}' if sys.argv[1:]==['--version'] else words.full() if sys.argv[1:] else words.short());return
-    a=argparse.ArgumentParser(prog='peerless',description=f'Peerless {__version__} • let your coding AIs review each other')
+    a=Parser(prog='peerless',description=f'Peerless {__version__} • let your coding AIs review each other')
     sub=a.add_subparsers(dest='cmd',required=True)
     for name in ['doctor','config','install','uninstall','rollback']:
         x=sub.add_parser(name)
@@ -305,7 +319,11 @@ def main():
             from . import savings,show,decision
             out=savings.report(s,P(args.root).resolve(),args.caller,args.days)
             if not args.json:print(savings.text(out,decision.name,show.wrap));return
-        elif cmd in ('history','export','forget'):out=s.history(args.root,args.caller,cmd)
+        elif cmd in ('history','export','forget'):
+            person=cmd=='forget' and sys.stdin.isatty() and sys.stdout.isatty()
+            if person and not commands.confirm('Delete the reviews, test results and decisions recorded for this folder? Your files are not touched. [y/N]'):print('Nothing was deleted.');return
+            out=s.history(args.root,args.caller,cmd)
+            if person:n=out['deleted'];print(f"Deleted, with {n} review{'' if n==1 else 's'}.");return
         elif cmd in ('status','result','cancel'):out=s.view(args.root,args.caller,args.job,'detail' if getattr(args,'detail',False) else cmd)
         else:
             out=s.start(args.root,args.caller,args.task or sys.stdin.read().strip(),args.assessment,args.scope,args.peer,args.request_id,args.debate,args.budget,

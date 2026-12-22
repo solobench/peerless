@@ -10,7 +10,11 @@ def cli(*a):
 
 class Help(unittest.TestCase):
     def test_every_command_is_listed_and_every_listed_command_exists(self):
-        wrong = cli('no-such-command'); self.assertEqual(wrong.returncode, 2); real = set(re.findall(r"'?([a-z-]+)'?", wrong.stderr.split('choose from', 1)[1])); listed = [v for _, rows in H.GROUPS for v, _ in rows]
+        wrong = cli('no-such-command'); self.assertEqual(wrong.returncode, 2); self.assertIn('there is no command', wrong.stderr);
+        script = 'import argparse, sys, peerless.cli as c\ndef seen(self, *a):\n    print(*next(x.choices for x in self._actions if x.dest == "cmd")); sys.exit(0)\nc.Parser.parse_args = seen; sys.argv = ["peerless", "x"]; c.main()'
+        with tempfile.TemporaryDirectory() as t:
+            os.chmod(t, 0o700); r = subprocess.run([sys.executable, '-B', '-c', script], capture_output=True, text=True, env=os.environ | dict(PEERLESS_HOME=t, PEERLESS_STATE=t + '/s', PYTHONPATH=str(Path(H.__file__).parents[1])))
+        real = set(r.stdout.split()); self.assertGreater(len(real), 40, r.stderr); listed = [v for _, rows in H.GROUPS for v, _ in rows]
         self.assertEqual(set(listed), real); self.assertEqual({v for v in listed if listed.count(v) > 1}, set()); self.assertLessEqual({v for v, _ in H.START}, real)
 
     def test_three_choices_first_and_the_rest_on_request(self):

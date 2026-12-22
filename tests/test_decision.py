@@ -22,6 +22,19 @@ def issue(i='F-1', severity='high', **kw): return dict(id=i, path='app.py', line
 def now(i, state='ok', omitted=(), path='app.py'): return dict(state=state, scope='staged', identity=i, observed=2000.0, files={path: ['0', (i or '')[:40]]}, omitted=list(omitted))
 
 
+class SetAside(unittest.TestCase):
+    """A command that was only tried does not block for ever. It is recorded, shown, and a new run counts again."""
+    def test_it_stops_counting_and_stays_visible(self):
+        log = Log().both('r', A).test(A, 'failed'); self.assertEqual(D.decide(log, now(A))['decision'], 'changes_requested')
+        log.add('check.set_aside', check='t', name='tests', reason='only a try'); d = D.decide(log, now(A))
+        self.assertEqual(d['decision'], 'verified'); self.assertIn('tests was set aside by you: only a try', [r['text'] for r in d['reasons']])
+        self.assertEqual(D.decide(log.test(A, 'failed'), now(A))['decision'], 'changes_requested')
+
+    def test_a_saved_check_is_still_required(self):
+        log = Log().both('r', A).test(A, 'failed').add('check.set_aside', check='t', name='tests', reason='no')
+        self.assertEqual(D.decide(log, now(A), [dict(check='t', name='tests')])['decision'], 'incomplete')
+
+
 class Confirmed(unittest.TestCase):
     """What counts as confirmed: a failing check, or two companies that said it separately about this very version."""
     def proof(self, log, at=A): return {k['id']: k['proof'] for k in D.decide(log, now(at))['findings']}
