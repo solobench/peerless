@@ -43,6 +43,17 @@ peerless recheck
 
 From the second round on you see what changed: new, still there, came back, closed, or not looked at. When another round would only repeat the last one, Peerless says so and suggests a test instead. `--anyway` asks regardless.
 
+## See what it costs
+
+The preview of `peerless review` says which assistant and model were picked and why, and how much each reviewer gets, next to the size of the changed files in full. The model follows the wording of your request, not the size of the change: an everyday model for an ordinary request, the strongest one when the request reads as high-impact. You can always choose with `--with`, `--model` and `--effort`.
+
+```sh
+peerless savings
+peerless savings --days 7
+```
+
+This looks back over the reviews of this folder: tokens sent, the size of the whole changed files, and what each provider reported. The numbers are estimates, at three bytes per token. Peerless's own instructions and every later round count as sent, while the whole files are counted without any, so the difference is stated low. When nothing was saved, it says so. Nothing is sent anywhere.
+
 ## Settle a disagreement
 
 ```sh

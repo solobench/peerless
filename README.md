@@ -1,60 +1,19 @@
 <a href="https://hcheckpoint007-coder.github.io/peerless/"><picture>
   <source media="(max-width: 600px)" srcset="docs/media/hero-phone.png">
-  <img src="docs/media/hero.png" width="100%" alt="Your AI wrote it. Let another one check it. Below it, the Peerless workspace: Codex and Gemini answer Claude, and the review asks for changes.">
+  <img src="docs/media/hero.png" width="100%" alt="Your AI wrote it. Let another one check it. Below it, the Peerless workspace: Codex and Gemini answer Claude, and the review asks for changes. Scripted example with simulated reviewers.">
 </picture></a>
 
-Peerless gets Claude Code, Codex and Gemini to review each other's work before you commit, and runs your tests on exactly what you staged.
+**Peerless is a free command-line tool for Mac that also plugs into your coding assistants.** Your assistant says it tested the code? Peerless runs your tests on exactly what Git will commit, and has a second AI look at it: Claude Code, Codex or Gemini.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh -s demo
 ```
 
-This plays the offline demo on your Mac. It installs nothing and needs no account. **[Or click around in the workspace in your browser](https://hcheckpoint007-coder.github.io/peerless/)**
-
-<p align="center"><em>The workspace with a scripted example. <code>peerless live</code> opens it on your own project.</em></p>
-
-## One character got through
-
-You fixed it on screen, and the test passed. Git still had the old line.
-
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/story-phone-dark.gif">
-  <source media="(max-width: 600px)" srcset="docs/media/story-phone-light.gif">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/story-dark.gif">
-  <img src="docs/media/story-light.gif" width="100%" alt="On your screen the code says now is less than expiry and your test passes. Git still has less than or equal, and the same test fails. Codex objects, Gemini misses it, and Peerless says stop. You stage the fix, both look again, and the change is reviewed and checked. Example with simulated reviewers.">
-</picture>
-
-## Why you'll want it
-
-**The one who wrote it won't see it.** An assistant that checks its own code brings its own blind spots. Peerless asks a different one.
-
-**Your screen is not what Git commits.** Peerless runs your tests on Git's version, not on the one in your editor.
-
-**An approval belongs to one version.** Change a line and the old review stops counting. You always see which version each reviewer looked at.
-
-**A test ends the argument.** When two assistants disagree, [the claim becomes one test](docs/disagreement.md), and you see who was right.
-
-**Nobody fails quietly.** If a reviewer times out, the answer is "not finished", never a green tick.
-
-## Install
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh
-```
-
-This downloads the release, compares it with its published sum before anything runs, installs it for you and connects the assistants it finds. No administrator password. [Read the script first](get.sh) if you like.
-
-Then restart your assistant and say:
-
-> Ask Codex and Gemini to review what I staged.
-
-You need macOS 15 or later. For reviews, at least one of Claude Code, Codex or Antigravity, signed in. Peerless has no account and no telemetry, and uses the assistant plans you already have.
-
-[Install without touching my assistants' settings](docs/install.md#one-line) · [What the installer changes](docs/install.md#what-the-installer-changes) · [Update or roll back](docs/install.md#update-and-go-back) · [Remove](docs/install.md#remove)
+This downloads Peerless, checks the file, plays a scripted demo and cleans up. It installs nothing, needs no account and sends nothing. **[Or click around in the workspace in your browser](https://hcheckpoint007-coder.github.io/peerless/)** · [Install](#install)
 
 ## A real review
 
-The real Codex and Gemini got a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. This is what came back.
+The real Codex and Gemini got a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. This is what came back, recorded with version 6.0.0.
 
 ```console
 STOP  Changes requested
@@ -73,7 +32,45 @@ Next  Fix the failing check, stage the
       fix, then: peerless test
 ```
 
-`peerless demo --with codex` runs the same sample with a real reviewer. It shows what would be sent before anything is sent, and uses your provider plan.
+One sample does not say how often a reviewer finds a bug. `peerless demo --with codex` runs the same sample with your own Codex, and shows what would be sent first.
+
+## One character got through
+
+You fixed the bug in your editor and forgot to `git add` it. Your test passed on the fixed file. Git still had the old line.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/story-phone-dark.gif">
+  <source media="(max-width: 600px)" srcset="docs/media/story-phone-light.gif">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/story-dark.gif">
+  <img src="docs/media/story-light.gif" width="100%" alt="On your screen the code says now is less than expiry and your test passes. Git still has less than or equal, and the same test fails. Codex objects, Gemini misses it, and Peerless says stop. You stage the fix, both look again, and the change is reviewed and checked. Example with simulated reviewers.">
+</picture>
+
+## Why you'll want it
+
+- **Your tests, on Git's version.** Not on the file in your editor, and not on your assistant's word. This works with no AI at all.
+- **A second opinion.** An assistant that checks its own code brings its own blind spots. Peerless asks a different one. If you have only one, a fresh session of it reviews, and Peerless says so.
+- **Proof first.** Problems that a failing test shows, or that two companies' AIs reported separately, come before the ones only one reviewer named.
+- **No old approvals.** Change the staged code and the earlier review no longer counts.
+
+## Only the lines that matter
+
+TOKENS_HERE
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh
+```
+
+This installs Peerless for you and **connects the assistants it finds**. For each one it adds the connection, a short instruction, session hooks, and permission for its review tools to run. It lists the settings files it changed. To leave your assistants alone, end the line with `sh -s no-hosts`. [Read the script first](get.sh) if you like.
+
+Then restart your assistant and say:
+
+> Ask Codex and Gemini to review what I staged.
+
+**You need** macOS 15 or later and Git. For reviews, at least one of Claude Code, Codex or Antigravity, signed in. Antigravity is Google's command-line tool, and Gemini runs inside it. Peerless is not signed by Apple, so use the line above and not a browser download.
+
+[Every way to install](docs/install.md#one-line) · [What the installer changes](docs/install.md#what-the-installer-changes) · [Update or roll back](docs/install.md#update-and-go-back) · [Remove](docs/install.md#remove)
 
 ## More you can do
 
@@ -91,14 +88,14 @@ Next  Fix the failing check, stage the
 
 For a quick look at your staged diff, use `git diff --cached`. Peerless helps when you want to **run checks against that diff**, know whether a review still applies, or hand work to another assistant.
 
-## What you need, and what leaves your computer
+## What leaves your Mac
 
-- **Local work.** The standard offline demo, status, tests and checks send nothing to an AI provider. Peerless has no account or telemetry.
-- **AI reviews.** Selected code excerpts go to the assistants you choose. In Terminal, you see the files, size, recipients and planned calls before agreeing. Asking inside an assistant authorizes that review.
-- **Cost and privacy.** Reviews use your provider plan. Pricing and retention depend on the provider. Filtering can miss sensitive content. [See exactly what gets sent](docs/privacy.md).
+- **Nothing, for local work.** Status, tests, checks, findings, savings and the demo send nothing. Peerless has no account and no telemetry.
+- **For a review:** your question, the changed lines, related lines, some file paths and open findings, to the assistants you choose. In Terminal you see a preview and confirm it. Inside an assistant, asking for a review is your yes, and no second question comes.
+- **Cost and privacy.** Reviews use the plan you already have with each provider, and their rules apply. Recognised secrets are replaced, but a filter can miss things. [Exactly what is sent](docs/privacy.md)
 
 ## Limits
 
-A passing check only covers the tests you ran. AI reviewers can miss bugs. Peerless covers staged changes in the opened folder. Later edits, hooks and changes outside that folder can affect what lands. Reviews and builds need the macOS sandbox.
+A passing check only covers the tests you ran. AI reviewers can miss bugs, and "reviewed" does not mean safe. Peerless covers staged changes in the opened folder; later edits, hooks and other folders can still affect what lands. Reviews and builds need the macOS sandbox, so there is no Windows or Linux version of them.
 
 [Get help](SUPPORT.md) · [Report a security issue privately](SECURITY.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

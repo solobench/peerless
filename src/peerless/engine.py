@@ -5,7 +5,7 @@ from .evidence import self_command, location_env, auto_scope
 from .evidence import (BASE, STATE, HOME, PROVIDERS, config, pack, digest, root_of, identity, clean, scrub,
                       snapshot,verify,constants_checks,Refused,eligible)
 from . import lifecycle, sessions, live_evidence as live
-from . import peers, registry, routing, meter, planner, memory, brief, optimization, staged, track, journal, demo
+from . import savings, peers, registry, routing, meter, planner, memory, brief, optimization, staged, track, journal, demo
 APP=P(__file__).resolve().parent
 ACTIVE=('planning','reading','queued','collecting','independent','challenge','resolution','solution_check','checking')
 FINAL=('complete','partial','blocked','cancelled','stale','failed','interrupted')
@@ -28,7 +28,7 @@ STARTING, RUNNING, BEAT = 180, 120, 8          # seconds a review may stay silen
 
 class Store:
     def __init__(self,state=STATE):
-        self.state=state
+        self.state=state;self.patience=12          # seconds to wait for a busy records file
         self.connection="";self.person=False;self.seats=set()          # person: a plain terminal, not a shell an assistant opened
         state.mkdir(parents=True,exist_ok=True,mode=0o700)
         if state.is_symlink() or state.stat().st_mode&0o077:raise Refused('state permissions')
@@ -51,8 +51,8 @@ class Store:
                 for run,who in self.seats:db.execute('UPDATE runs SET lease=0 WHERE id=? AND owner=?',(run,who))
             self.seats.clear()
     @contextlib.contextmanager
-    def db(self):
-        with contextlib.closing(sqlite3.connect(self.file,timeout=60)) as db:
+    def db(self,wait=0):
+        with contextlib.closing(sqlite3.connect(self.file,timeout=wait or self.patience)) as db:
             db.row_factory=sqlite3.Row
             db.execute('PRAGMA secure_delete=ON')
             with db:
@@ -77,6 +77,14 @@ class Store:
         data=json.loads(r['data'])
         if data['binding']['stream']!=b['stream']:raise Refused('select the matching workstream')
         return r,data
+    def abandon(self,jid,owner):
+        """Starting was broken off. Not picked up yet: it never runs. Already picked up: it is asked to stop. Either way the project is free again."""
+        with self.db() as db:
+            if not db.execute("UPDATE jobs SET phase='cancelled',lease=0 WHERE id=? AND owner=? AND phase='queued'",(jid,owner)).rowcount:db.execute('UPDATE jobs SET cancel=1 WHERE id=? AND owner=?',(jid,owner))
+    def watch(self,sub,jid,owner):
+        """A worker that ended without a result is noticed at once, not when its time runs out."""
+        sub.wait()
+        with contextlib.suppress(sqlite3.Error),self.db(60) as db:db.execute("UPDATE jobs SET phase='interrupted',lease=0 WHERE id=? AND owner=? AND lease>0",(jid,owner))
     def spawn(self,root,caller,jid,owner):
         """The second half of start(launch=False): nothing can be sent before this."""
         try:
@@ -84,12 +92,12 @@ class Store:
                 stdin=sp.PIPE,stdout=sp.DEVNULL,stderr=sp.DEVNULL,start_new_session=True,
                 env={'HOME':str(HOME),'PATH':'/usr/bin:/bin','LANG':'en_US.UTF-8',**location_env()})
             sub.stdin.write(pack([str(root),owner]).encode());sub.stdin.close()
-            threading.Thread(target=sub.wait,daemon=True).start()
+            threading.Thread(target=self.watch,args=(sub,jid,owner),daemon=True).start()
         except Exception:
             with self.db() as db:db.execute("UPDATE jobs SET phase='failed',lease=0 WHERE id=?",(jid,))
             raise Refused('background launch failed')
     def start(self,root,caller,task,assessment='',scope='auto',peer='',request_id='',debate=False,budget=10,
-              parent='',fix=False,recheck=False,batch=0,launch=True,mode="auto",models=None,efforts=None,participation="auto",paths=None,memory='facts',
+              parent='',fix=False,recheck=False,batch=0,launch=True,mode="auto",models=None,efforts=None,participation="auto",paths=None,memory='auto',
               focus=(),blind=False,label='',authors=(),subject=None,expect=None):
         if os.getenv('PEERLESS_CHILD'):raise Refused('child cannot schedule')
         root=root_of(root)
@@ -204,16 +212,20 @@ class Store:
                 created=now,deadline=now+c['job_seconds'],budget=allowance,ceiling=prior['ceiling'] if prior else initial,debate=debate,
                 calls=[],events=[['queued',now]],rounds=[],checks=[],missing=[],decisions=[],dismissed=[],unresolved=[],
                 skipped=skipped)
-            # Project-folder memory for reviewers: facts by default, full on request, none for blind reviews.
+            # Project-folder memory for reviewers: only when it was asked for. Nothing beyond the preview goes out by itself.
             level=lifecycle.memory_level(task,memory)
             if parent and prior.get('memory')=='none':level='none'         # a follow-up never shares more than its review did
             data.update(open_issues=issues,focus=list(focus),authors=list(authors),subject=subject,expect=expect)
+            data['whole_tokens']=savings.whole(root,c,scope) if scope in ('staged','changes') and not subject else None
             data['memory']=level;data['project_facts']=lifecycle.review_facts(db,project,root,level)
-            db.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)',(jid,project,caller,key,'queued',now,owner,now+STARTING,0,pack(data)))
-        data['run']=track.opened(self,root,caller,data,label)
-        if data['run']:
-            with self.db() as db:db.execute("UPDATE jobs SET data=? WHERE id=? AND phase='queued'",(pack(data),jid))
-        if launch:self.spawn(root,caller,jid,owner)
+            db.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)',(jid,project,caller,key,'queued',now,owner,time.time()+STARTING,0,pack(data)))
+        try:
+            data['run']=track.opened(self,root,caller,data,label)
+            if data['run']:
+                with self.db() as db:db.execute("UPDATE jobs SET data=? WHERE id=? AND phase='queued'",(pack(data),jid))
+            if launch:self.spawn(root,caller,jid,owner)
+        except BaseException:          # Ctrl+C included: nobody may wait for a review that will never run, and none may run unseen
+            self.abandon(jid,owner);raise
         return dict(job=jid,state='queued',routing=route,coordinator=data['coordinator'],caller=caller,peers=wanted,mode=mode,seats=seats,**({} if launch else dict(owner=owner)))
     def supplement_changes(self,root,m,c):
         if not m.get('supplement'):return []
@@ -355,11 +367,11 @@ def synopsis(reply):
 
 def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
     if adapter is peers.invoke and demo.active(store.state):adapter=demo.adapter      # only inside a folder made by `peerless demo`
-    root=root_of(root);c=store.settings(root);lock=threading.RLock();stop_event=threading.Event()
+    root=root_of(root);c=store.settings(root);lock=threading.RLock();stop_event=threading.Event();store.patience=60          # nobody presses Ctrl+C here, so a busy records file may take its time
     with store.db() as db:
         row,j=store.lookup(db,root,caller,jid,worker=True)
         if row['owner']!=owner or row['phase']!='queued' or row['lease']<time.time():return
-        db.execute("UPDATE jobs SET phase='collecting' WHERE id=?",(jid,))
+        if not db.execute("UPDATE jobs SET phase='collecting',lease=? WHERE id=? AND owner=? AND phase='queued'",(time.time()+RUNNING,jid,owner)).rowcount:return
         parent=store.lookup(db,root,caller,j['parent'],worker=True)[1] if j['parent'] else None
     def save(phase=None):
         if phase in ('complete','partial') and j['scope'] in ('staged','candidate') and store.changes(root,j.get('manifest'),store.settings(root),j['task'],j['scope']):phase='stale'
@@ -371,15 +383,16 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
             elif phase in FINAL:lifecycle.finish_review(db,j,phase)
     def stop():
         if stop_event.is_set() or time.time()>=j['deadline']:return True
-        with store.db() as db:
-            r=db.execute('SELECT cancel,owner,lease FROM jobs WHERE id=?',(jid,)).fetchone()
-            # 2 means: let running calls finish, start no new one.
-            waiting=r and r['cancel']==2 and not any(a['status']=='started' for a in j['calls'])
-            return not r or r['cancel']==1 or waiting or r['owner']!=owner or r['lease']<time.time()
+        try:
+            with store.db() as db:r=db.execute('SELECT cancel,owner,lease FROM jobs WHERE id=?',(jid,)).fetchone()
+        except sqlite3.OperationalError:return False          # the records are busy: a call that is already paid for is not thrown away for that. Asked again in a moment
+        # 2 means: let running calls finish, start no new one.
+        waiting=r and r['cancel']==2 and not any(a['status']=='started' for a in j['calls'])
+        return not r or r['cancel']==1 or waiting or r['owner']!=owner or r['lease']<time.time()
     def heartbeat():
         while not stop_event.wait(BEAT):
             try:
-                with store.db() as db:
+                with store.db(10) as db:
                     if not db.execute('UPDATE jobs SET lease=? WHERE id=? AND owner=? AND lease>?',(time.time()+RUNNING,jid,owner,time.time())).rowcount:return
             except sqlite3.OperationalError:continue          # the records are busy: try again at the next beat, never stop checking in
     threading.Thread(target=heartbeat,daemon=True).start()
@@ -882,7 +895,11 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
         if j['scope']=='candidate' and not j['calls']:
             from . import builds
             with contextlib.suppress(Refused,OSError,KeyError):builds.unused(store,j['binding']['project'],j['subject']['id'])
-        save('cancelled' if stop() else 'blocked' if isinstance(exc,Refused) else 'failed')
+        end='cancelled' if stop() else 'blocked' if isinstance(exc,Refused) else 'failed'
+        for left in (2,1,0):          # the end of a review has to be written down, or everyone waits for it
+            try:save(end);break
+            except sqlite3.OperationalError:
+                if not left:raise
     finally:
         stop_event.set()
         if j.get('run'):

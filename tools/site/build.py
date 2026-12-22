@@ -43,9 +43,9 @@ def build(target, base='', saved=''):
     run = Path(saved).read_text() if saved else example(); e = html.escape; final, target = target, target.with_name(target.name + '.new'); shutil.rmtree(target, ignore_errors=True); (target / 'example').mkdir(parents=True)          # the old site stays until the new one is complete
     for f in WEB.iterdir():
         if f.is_file() and f.name not in ('index.html', 'live.js'): shutil.copy2(f, target / 'example' / f.name)          # the page that reads a project is not part of a public page
-    page = (WEB / 'index.html').read_text().replace('<html lang="en">', '<html lang="en" data-source="example">').replace('="/', '="'); (target / 'example/index.html').write_text(page)
+    page = (WEB / 'index.html').read_text().replace('<html lang="en">', '<html lang="en" data-source="example">').replace('<head>', '<head><meta name="robots" content="noindex">').replace('="/', '="'); (target / 'example/index.html').write_text(page)
     made = files(base); readme = (ROOT / 'README.md').read_text(); argue = (ROOT / 'docs/disagreement.md').read_text(); tidy = lambda s: '\n'.join(l.strip() for l in s.strip().splitlines())
-    values = dict(version=__version__, stamp=hashlib.sha256(b''.join((HERE / n).read_bytes() for n in OWN)).hexdigest()[:8], repo=REPO, home=HOME, downloads=made or '<p>No build is available.</p>',
+    values = dict(version=__version__, tokens=''.join(f'<tr{" class=more" if int(w.replace(",", "")) < int(s.replace(",", "")) else ""}><td>{html.escape(n)}</td><td>{w}</td><td>{s}</td></tr>' for n, w, s in re.findall(r'^\| ([^|]+?) \| ([\d,]+) \| ([\d,]+) \|$', readme, re.M)), stamp=hashlib.sha256(b''.join((HERE / n).read_bytes() for n in OWN)).hexdigest()[:8], repo=REPO, home=HOME, downloads=made or '<p>No build is available.</p>',
                   demo=e(one(r'^(curl -fsSL \S+/get\.sh \| sh -s demo)$', readme, 'the demo command')), install=e(one(r'^(curl -fsSL \S+/get\.sh \| sh)$', readme, 'the install command')),
                   status='' if base else '<p class="waiting">Not published yet. These are the commands and files that will be offered.</p>',
                   finding=e('Codex\n' + re.sub(r'\s+', ' ', one(r'- (F-[0-9a-f]+: .*?)\n\s+- ', run, 'the finding'))),

@@ -116,6 +116,7 @@ def story(fix=GOOD, say=print, step=lambda: None):
         return r
     try:
         say('Peerless example, offline. The two reviewers are SIMULATED. Git, the staged files, the checks and the decision are real.')
+        say('"Staged" means chosen with git add for the next commit. Each time that changes, Peerless calls it a new version: A, B, C.')
         e.start(); e.stage_bug()
         title(1, 'The file on screen is right. What is staged is not.')
         say('$ git status --short'); say('  ' + e.git('status', '--short').rstrip()); say('$ git diff --cached -U0 invites/expiry.py'); [say('  ' + l) for l in e.git('diff', '--cached', '-U0', 'invites/expiry.py').splitlines()[-2:]]
@@ -129,7 +130,7 @@ def story(fix=GOOD, say=print, step=lambda: None):
         title(5, 'The missing answer arrives on the second try.')
         run('review', '--yes', '--with', 'codex,gemini', show=False, ok=(0,)); last = run('check'); d = json.loads(run('status', '--json', show=False).stdout)
         say(''); say('$ git log --oneline' + '   (nothing was committed for you)'); say('  ' + e.git('log', '--oneline').rstrip())
-        say(''); say(f"`peerless check` ended with exit code {last.returncode}: {d['decision'].replace('_', ' ')}. Try it on your own staged files with: peerless status")
+        say(''); say(f"`peerless check` ended with exit code {last.returncode}: {d['decision'].replace('_', ' ')}. That was a rehearsal. For your own work, in a Git project: git add <files>, then: peerless review")
         return d
     finally: e.close()
 

@@ -3,65 +3,73 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050507">
 <title>Peerless. Your AI wrote it. Let another one check it.</title><meta name="description" content="Claude Code, Codex and Gemini review each other's work before you commit, and your tests run on exactly what you staged. Free, open source, for Mac.">
-<meta property="og:title" content="Your AI wrote it. Let another one check it."><meta property="og:description" content="Claude Code, Codex and Gemini review each other's work before you commit."><meta property="og:type" content="website"><meta property="og:image" content="{{home}}social.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Your AI wrote it. Let another one check it."><meta property="og:description" content="Claude Code, Codex and Gemini review each other's work before you commit."><meta property="og:type" content="website"><meta property="og:image" content="{{home}}social.png"><link rel="canonical" href="{{home}}"><meta property="og:url" content="{{home}}"><meta property="og:image:alt" content="Your AI wrote it. Let another one check it. The Peerless workspace with a scripted example."><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg"><link rel="preload" href="example/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="site.css?v={{stamp}}"><link rel="stylesheet" href="story.css?v={{stamp}}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<header class="top"><a class="brand" href="#main"><img src="mark.svg" alt="">Peerless</a><nav aria-label="Sections"><a href="#workspace">Workspace</a><a href="#why">Why</a><a href="#sent">Privacy</a><a href="{{repo}}">GitHub</a><a class="get" href="#install">Install</a></nav></header>
-<main id="main">
+<header class="top"><a class="brand" href="#main"><img src="mark.svg" alt="">Peerless</a><nav aria-label="Sections"><a href="#workspace">Workspace</a><a href="#real">A real review</a><a href="#why">Why</a><a href="#sent">Privacy</a><a href="{{repo}}">GitHub</a><a class="get" href="#install">Install</a></nav></header>
+<main id="main" tabindex="-1">
 <section class="hero"><canvas aria-hidden="true"></canvas>
 <h1>Your AI wrote it.<br>Let another one check it.</h1>
-<p class="lead">Claude Code, Codex and Gemini review each other's work before you commit. Your tests run on exactly what you staged.</p>
-<div class="command"><code id="demo">{{demo}}</code><button type="button" data-copy="demo" data-word="Copy the demo">Copy the demo</button></div>
-<p class="fine">Paste it in Terminal. It installs nothing and needs no account. Or just click around below.</p>
-<div class="screen" id="workspace"><iframe src="example/" title="The Peerless workspace with a scripted example. It works: click around."></iframe></div>
+<p class="lead">A free command-line tool for Mac that also plugs into your coding assistants. It runs your tests on exactly what Git will commit, and has a second AI look at it.</p>
+<div class="command"><code id="demo" tabindex="0">{{demo}}</code><button type="button" data-copy="demo" data-word="Copy the demo">Copy the demo</button></div>
+<p class="fine">Paste it in Terminal. It plays a scripted demo, installs nothing and needs no account. Or just click around below. <a href="#install">Install</a></p>
+<div class="screen" id="workspace"><a class="skip" href="#moment">Skip the example</a><iframe loading="lazy" src="example/" title="The Peerless workspace with a scripted example. It works: click around."></iframe></div>
 <p class="fine">This is the screen you get with <code>peerless live</code>, running a scripted example in the page. Nothing is sent. <a href="example/">Open it full size</a></p>
 </section>
 
-<section class="moment" aria-labelledby="momenttitle"><h2 id="momenttitle">One character got through</h2><p>You fixed it on screen, and the test passed. Git still had the old line. This is the moment Peerless is for.</p>
-<div class="stage"><div class="story" role="img" aria-label="On your screen the code says now is less than expiry and your test passes. Git still has less than or equal, and the same test fails. Codex objects, Gemini misses it, and Peerless says stop. You stage the fix, the old reviews no longer count, both look again, and the change is reviewed and checked."></div><button type="button" id="again">Play again</button></div>
+<section class="moment" id="moment" aria-labelledby="momenttitle"><h2 id="momenttitle">One character got through</h2><p>You fixed it on screen, and the test passed. Git still had the old line. This is the moment Peerless is for.</p>
+<div class="stage"><div class="story" role="img" aria-label="Example with simulated reviewers. On your screen the code says now is less than expiry and your test passes. Git still has less than or equal, and the same test fails. Codex objects, Gemini misses it, and Peerless says stop. You stage the fix, the old reviews no longer count, both look again, and the change is reviewed and checked."></div><button type="button" id="again">Play again</button></div>
+</section>
+
+<section class="real" id="real" aria-labelledby="realtitle">
+<div><h2 id="realtitle">And with real reviewers?</h2><p>We gave the real Codex and Gemini a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. This is what came back, recorded with version 6.0.0.</p><p><a href="{{repo}}/blob/main/docs/capabilities.md">What was tested, and how</a></p></div>
+<pre><code>{{review}}</code></pre>
 </section>
 
 <section id="why" class="why" aria-labelledby="whytitle"><h2 id="whytitle" class="skip">Why Peerless</h2>
-<article><div><h3>The one who wrote it won't see it</h3><p>An assistant that checks its own code brings its own blind spots. Peerless asks a different one, and each reviewer answers before seeing what the others said.</p></div><pre><code>{{finding}}</code></pre></article>
+<article><div><h3>The one who wrote it won't see it</h3><p>An assistant that checks its own code brings its own blind spots. Peerless asks a different one. In a first review each answers before seeing what the others said. If you have only one assistant, a fresh session of it reviews, and Peerless says so.</p></div><pre><code>{{finding}}</code></pre></article>
 <article><div><h3>Your screen is not what Git commits</h3><p>You fixed the bug and forgot to stage it. Everything looks fine, because your editor shows the fix. Peerless runs your test on Git's version.</p></div><pre><code>{{both}}</code></pre></article>
 <article><div><h3>An approval belongs to one version</h3><p>Change a line and the old review stops counting. You always see which version each reviewer looked at.</p></div><pre><code>{{stale}}</code></pre></article>
 <article><div><h3>A test ends the argument</h3><p>When two assistants disagree, more opinions don't help. Peerless turns the claim into one test and runs it.</p></div><pre><code>{{settle}}</code></pre></article>
 <p class="source">Lines from the offline example. Its reviewers are simulated; Git, the files, the tests and the decisions are real.</p>
 </section>
 
-<section class="real" aria-labelledby="realtitle">
-<div><h2 id="realtitle">And with real reviewers?</h2><p>We gave the real Codex and Gemini a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. This is what came back.</p><p><a href="{{repo}}/blob/main/docs/capabilities.md">What was tested, and how</a></p></div>
-<pre><code>{{review}}</code></pre>
+<section class="lean" aria-labelledby="leantitle"><h2 id="leantitle">Only the lines that matter</h2>
+<p>Peerless does not send your repository, or whole files. It picks the changed lines and the code that uses what changed. Before anything is sent you see which assistant and model were picked, why, and the size next to the size of the whole files.</p>
+<table><thead><tr><th scope="col">Staged change, measured in this repository</th><th scope="col">Whole changed files</th><th scope="col">What each reviewer gets</th></tr></thead><tbody>{{tokens}}</tbody></table>
+<p class="source">Estimated tokens, one for three bytes, instructions included. For small files Peerless sends more than the files, because the instructions weigh about 1,800. Fewer tokens is not proof of an equally good review. <code>peerless savings</code> shows your own numbers.</p>
 </section>
 
 <section id="sent" class="sent" aria-labelledby="senttitle">
-<h2 id="senttitle">Nothing leaves your Mac until you say yes</h2>
-<p>Peerless has no account, no server and no telemetry. A review goes from your Mac to the assistants you choose, on the plans you already have. In Terminal you first see the files, the size and the number of calls. Inside an assistant, asking for a review is your yes.</p>
-<div class="two"><div><h3>Sent after your yes</h3><ul><li>The changed lines and the lines they depend on</li><li>Your question, and what is already open</li><li>File paths inside the opened folder</li></ul></div><div><h3>Not sent</h3><ul><li>Other folders, and files you exclude</li><li>Private notes and chats</li><li>Lines that look like passwords or keys</li></ul></div></div>
+<h2 id="senttitle">Nothing is sent for review until you ask</h2>
+<p>Peerless has no account, no server and no telemetry. A review goes from your Mac to the assistants you choose, on the plans you already have. In Terminal you first see the files, the size and the number of calls. Inside an assistant, asking for a review is your yes: it starts without a second question.</p>
+<div class="two"><div><h3>Sent for a review</h3><ul><li>The changed lines, and related lines from other files</li><li>Your question, and findings that are still open</li><li>Some file paths inside the opened folder</li></ul></div><div><h3>Not sent</h3><ul><li>Other folders, and files you exclude</li><li>Private notes and chats</li><li>Lines that look like passwords or keys</li></ul></div></div>
 <p class="source">Filters can miss things, so look at the preview. What OpenAI, Anthropic or Google keep is decided by your agreement with them.</p>
 </section>
 
 <section id="install" class="install" aria-labelledby="installtitle"><canvas aria-hidden="true"></canvas>
 <h2 id="installtitle">Install</h2>
 {{status}}
-<div class="command"><code id="get">{{install}}</code><button type="button" data-copy="get">Copy</button></div>
-<p>It downloads the release, compares it with its published sum before anything runs, installs it for you, and connects the assistants it finds. No administrator password. <a href="{{repo}}/blob/main/get.sh">Read the script first</a> if you like.</p>
+<div class="command"><code id="get" tabindex="0">{{install}}</code><button type="button" data-copy="get">Copy</button></div>
+<p>It downloads the release, compares it with its published sum before anything runs, installs it for you, and connects the assistants it finds: a connection, a short instruction, session hooks, and permission for its review tools. No administrator password. <a href="{{repo}}/blob/main/get.sh">Read the script first</a> if you like.</p>
 <p>Then restart your assistant and say: <q>Ask Codex and Gemini to review what I staged.</q></p>
-<dl><div><dt>You need</dt><dd>A Mac with macOS 15 or later. For reviews, at least one of Claude Code, Codex or Antigravity, signed in.</dd></div><div><dt>Leave my settings alone</dt><dd>End the line with <code>sh -s no-hosts</code>. Local checks work without any assistant.</dd></div><div><dt>Go back or remove</dt><dd><code>peerless rollback</code> returns to the version before. <code>peerless uninstall</code> puts your assistants' settings back.</dd></div></dl>
+<dl><div><dt>You need</dt><dd>A Mac with macOS 15 or later, and Git. For reviews, at least one of Claude Code, Codex or Antigravity, signed in. Antigravity is Google's command-line tool, and Gemini runs inside it.</dd></div><div><dt>Leave my settings alone</dt><dd>End the line with <code>sh -s no-hosts</code>. Local checks work without any assistant.</dd></div><div><dt>Go back or remove</dt><dd><code>peerless rollback</code> returns to the version before. <code>peerless uninstall</code> removes what it added to your assistants' settings.</dd></div></dl>
 <details><summary>Download the files yourself</summary><div class="downloads">{{downloads}}</div></details>
 </section>
 </main>
-<footer><p>Peerless {{version}} is free and open source under the MIT licence. A review can miss bugs, and "reviewed" does not mean safe. An independent project, not made or endorsed by OpenAI, Anthropic or Google.</p><p><a href="{{repo}}">GitHub</a><a href="{{repo}}/blob/main/docs/guide.md">Guide</a><a href="{{repo}}/blob/main/SUPPORT.md">Help</a><a href="{{repo}}/blob/main/SECURITY.md">Security</a></p></footer>
+<span class="skip" role="status" id="said"></span>
+<noscript><style>.stage,.screen,[data-copy]{display:none!important}</style></noscript>
+<footer><p>Peerless {{version}} is free and open source under the MIT license. A review can miss bugs, and "reviewed" does not mean safe. An independent project, not made or endorsed by OpenAI, Anthropic or Google.</p><p><a href="{{repo}}">GitHub</a><a href="{{repo}}/blob/main/docs/guide.md">Guide</a><a href="{{repo}}/blob/main/SUPPORT.md">Help</a><a href="{{repo}}/blob/main/SECURITY.md">Security</a></p></footer>
 <script type="module">
 import {play} from './story.js?v={{stamp}}';
 import {flow} from './waves.js?v={{stamp}}';
 for (const c of document.querySelectorAll('canvas')) flow(c);
-const stage = document.querySelector('.story'), narrow = matchMedia('(max-width: 640px)'), shape = () => stage.classList.toggle('tall', narrow.matches);
+const stage = document.querySelector('.story'), narrow = matchMedia('(max-width: 900px)'), shape = () => stage.classList.toggle('tall', narrow.matches);
 shape(); narrow.addEventListener('change', shape); play(stage, document.getElementById('again'));
 for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', async () => {
-  const from = document.getElementById(b.dataset.copy); try { await navigator.clipboard.writeText(from.textContent); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren(from); b.textContent = 'Selected, press Cmd C'; }
+  const from = document.getElementById(b.dataset.copy); try { await navigator.clipboard.writeText(from.textContent); b.textContent = 'Copied'; document.getElementById('said').textContent = 'Copied'; } catch { getSelection().selectAllChildren(from); b.textContent = 'Selected, press Cmd C'; }
   setTimeout(() => { b.textContent = b.dataset.word || 'Copy'; }, 2000);
 });
 </script>

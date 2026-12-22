@@ -108,17 +108,41 @@ def tighten(blocks,core,nodes,texts,limit):
         if size+w<=limit:must.append(b);size+=w;shown.add(b['path'])
     return must,sorted({b['path'] for b in blocks}-shown)
 
+COMMON={'self','none','true','false','return','from','import','with','test','tests','index','main','init','name','data','value','path','text','line','type','args','file','list','dict'}
+def changed_names(ev,nodes,texts,changes):
+    """What the change is about: the function or class around every changed line, and names that are defined on it."""
+    names=set()
+    for b in ev['excerpts']:
+        k=b['path'];at=0
+        if k not in changes or k not in nodes:continue
+        for l in (b.get('changes') or '').split('\n'):
+            m=re.match(r'@@ .*?\+(\d+)',l)
+            if m:at=int(m[1]);continue
+            if l[:1] in '+-' and l[:3] not in ('+++','---'):
+                around=[(line,name) for name,line in nodes[k]['defs'].items() if line<=at]
+                if around:names.add(max(around)[1].rsplit('.',1)[-1])
+                names.update(re.findall(r'\b(?:def|class|function|func|interface|struct|const|let|var|type|enum)\s+(\w{4,})',l));names.update(re.findall(r'\b([A-Za-z_]\w{3,})\b(?=[\w\s,]*(?<![=!<>])=(?!=))',l[1:]))
+            if l[:1]!='-':at+=1
+    return {x for x in names if len(x)>3 and x.lower() not in COMMON}
+
 def packet(ev,m,texts,nodes,deps,invalid,task,target,critical=False,previous=None,prior_hashes=None,planner=None):
     """Prioritize contracts, assertions and changed lines, including a second local caller traversal."""
     changes={k for k,v in m['files'].items() if v['state'] and v['state']!=['file']}
     if previous is not None:changes={k for k,v in m['files'].items() if v!=previous.get(k)}
     related={k for k,v in deps.items() if changes&v}|{d for k in changes for d in deps.get(k,())}
+    narrow_to=None
+    if previous is None and not critical and changes and any(b.get('changes') for b in ev['excerpts']):
+        # A review of a change is about the change. A file that imports the changed one without using what changed only costs tokens and attention.
+        named=changed_names(ev,nodes,texts,changes);rx=re.compile(r'\b(?:'+'|'.join(map(re.escape,sorted(named)))+r')\b') if named else None
+        using={k for k in texts if rx and rx.search('\n'.join(texts[k]))}
+        related=(related&using) if related&using else set(sorted(related,key=lambda k:(len(texts.get(k,())),k))[:3])
+        narrow_to=changes|related
     priority=changes|related
     if critical:priority|={k for k,v in deps.items() if v&related}
     priority&=set(texts)
     terms=set(re.findall(r'\b\w{4,}\b',task.lower()))-set('review this project both other have read changes independently debate'.split())
     mandatory=[];extra=[];lines={};seen=set();core={}
-    blocks=list(ev['excerpts'])
+    blocks=[b for b in ev['excerpts'] if narrow_to is None or b['path'] in narrow_to]
     for k in sorted(priority-set(m['ranges'])):
         blocks.append(dict(path=k,lines=[f'{i} {l}' for i,l in enumerate(texts[k],1)]))
     for block in blocks:

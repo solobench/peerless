@@ -92,7 +92,7 @@ def plan(args, store, root, emit, seats, ids, send_job, confirm):
             emit(args, dict(plan=path, reviewers=chosen, network_calls=0), told + f'\nNext  peerless plan review {path} --yes')
             if args.json or not confirm('Send this now? [y/N]'): return 0
         named = [f for f in s['files'] if (root / f).is_file()][:8]; both = len(chosen) > 1
-        q = store.start(root, caller, plans.question(path, args.about), '', 'project', '' if both else chosen[0], mode='standard' if both else 'auto', participation='both' if both else 'single', paths=[path, *named], models=ids(args.model), efforts=ids(args.effort), label=args.run, subject=plans.subject(s, text))
+        q = store.start(root, caller, plans.question(path, args.about), '', 'project', '' if both else chosen[0], memory='none', mode='standard' if both else 'auto', participation='both' if both else 'single', paths=[path, *named], models=ids(args.model), efforts=ids(args.effort), label=args.run, subject=plans.subject(s, text))
         send_job(store, root, caller, q['job'])
     elif a == 'approve':
         if not args.yes and not confirm(f"Approve revision {s['revision']} of {path}, exactly as it is now? [y/N]"): raise Refused('not approved. Add --yes to confirm')
@@ -154,7 +154,7 @@ def build(args, store, root, emit, seats, ids, send_job, confirm):
         p = free[0]; seat = caller if caller != p else next(x for x in PROVIDERS if x != p)
         if not args.yes and not confirm(f"Send this candidate to {decision.name(p)} for inspection? [y/N]"): emit(args, dict(inspector=p, network_calls=0), f"Nothing has been sent. {decision.name(p)} would inspect {m['id']}. Repeat with --yes"); return 0
         task = 'Inspect this change. Decide whether it does exactly what was asked, nothing else, and whether it is safe to use. Request: ' + builds.request(m)
-        q = store.start(root, seat, task, '', 'candidate', p, mode='auto', participation='single', models=ids(args.model), efforts=ids(args.effort), label=m['run'], authors=m['authors'], subject=builds.subject(store, project, m)); m['inspections'] += 1; builds.save(store, project, m); send_job(store, root, seat, q['job']); return overview(args, store, root, caller, project, [m['id']], emit)
+        q = store.start(root, seat, task, '', 'candidate', p, memory='none', mode='auto', participation='single', models=ids(args.model), efforts=ids(args.effort), label=m['run'], authors=m['authors'], subject=builds.subject(store, project, m)); m['inspections'] += 1; builds.save(store, project, m); send_job(store, root, seat, q['job']); return overview(args, store, root, caller, project, [m['id']], emit)
     if a == 'repair':
         if m['attempts'] > builds.REPAIRS: raise Refused('both repairs are used. Fix it yourself in the copy (peerless build path), or start again')
         d = builds.standing(store, root, caller, m); fails = [r for r in builds.check(store, root, caller, m)] if m['checks'] or args.commands else []; earlier = dict(problems=[r['text'] for r in d['reasons'] if r['code'] in ('finding_open', 'check_failed', 'reviewer_asks_for_changes')], failing=[dict(command=r['name'], output=r['tail'][-1200:]) for r in fails if r['outcome'] != 'passed'], note=m.get('note', ''))

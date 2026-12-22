@@ -242,15 +242,16 @@ CATEGORIES={'instruction','architecture','component','decision','rejected','task
 SHARED={'instruction','architecture','component','decision','rejected','defect','evidence'}
 FACT_KINDS=('handoff',)     # default facts: open handoffs plus activity and changes; notes and decisions only with full memory
 AI_TRAILERS={'claude':'claude','anthropic':'claude','codex':'codex','openai':'codex','chatgpt':'codex','gemini':'antigravity','antigravity':'antigravity','google':'antigravity'}
-def memory_level(task,requested='facts'):
-    """'facts' (default), 'full' when the user asks for full project memory, 'none' for a blind review."""
-    if requested not in ('none','facts','full'):raise Refused('memory must be facts, full or none')
-    if requested!='facts':return requested
+def memory_level(task,requested='auto'):
+    """'none' unless the user asks: 'facts' and 'full' add recent commit messages, names of changed files and notes to what is sent.
+    A request may ask in words, but only by naming project memory. "Free all memory on exit" is about the code."""
+    if requested not in ('auto','none','facts','full'):raise Refused('memory must be facts, full or none')
+    if requested!='auto':return requested
     text=(task or '').lower()
     # Exclusions win: "blind review, without the full project memory" must never share more.
     if re.search(r'\bblind\b|\bfresh eyes\b|\b(?:without|no|not|exclude|excluding|ignore|skip)\b[^.;]{0,30}\b(?:memory|decisions|notes)\b',text):return 'none'
-    if re.search(r'\b(?:full|all|complete) (?:project )?memory\b|\bwith (?:the )?(?:project )?(?:decisions|notes)\b',text):return 'full'
-    return 'facts'
+    m=re.search(r'\bwith (?:the |our |all )?(full |complete )?(?:peerless )?project (memory|decisions|notes)\b',text)
+    return 'none' if not m else 'full' if m[1] or m[2]!='memory' else 'facts'
 FACT_BYTES=2400
 def fit_facts(facts,limit=FACT_BYTES):
     """Drop the least useful items until the packed UTF-8 size fits. Say how many allowed items were left out."""

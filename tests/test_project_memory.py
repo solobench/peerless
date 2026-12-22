@@ -47,8 +47,9 @@ class ProjectMemory(unittest.TestCase):
         self.assertNotIn('private@example', json.dumps(f))
 
     def test_full_memory_on_request_and_blind_on_request(self):
-        f, _ = self.facts(task='Review with full project memory: ' + TASK)
+        f, _ = self.facts(task='Review with full project memory: ' + TASK, memory='auto')
         self.assertIn('decision', [n['kind'] for n in f['notes']])
+        f, _ = self.facts(memory='auto'); self.assertIsNone(f)          # nobody asked, so nothing of it goes along
         f, _ = self.facts(memory='none')
         self.assertIsNone(f)
 
@@ -56,7 +57,9 @@ class ProjectMemory(unittest.TestCase):
         for task in ('Blind review, without the full project memory', 'Review with no notes', 'Ignore the project decisions. Full memory is not needed, blind please'):
             self.assertEqual(life.memory_level(task), 'none', task)
         self.assertEqual(life.memory_level('Review with full project memory'), 'full')
-        self.assertEqual(life.memory_level('Review the boundary'), 'facts')
+        self.assertEqual(life.memory_level('Review it with project memory'), 'facts')
+        for task in ('Review the boundary', 'Free all memory on exit', 'Export invoices with notes', 'A page with history', 'Use the full memory of the device'):          # about the code, not a request to send more
+            self.assertEqual(life.memory_level(task), 'none', task)
 
     def test_renamed_files_are_listed_once_with_the_real_name(self):
         git(self.r, 'mv', 'README.md', 'GUIDE.md')

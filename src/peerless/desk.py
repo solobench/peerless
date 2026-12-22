@@ -185,7 +185,7 @@ class Desk:
         if not ready_: raise Refused('no reviewer is available: ' + '; '.join(f"{decision.name(x['reviewer'])} {x['problem']}" for x in p['reviewers']))
         solo = chosen == [caller]; scope = {'staged': 'staged', 'working': 'changes'}[self.side]; both = len(chosen) > 1; d = track.standing(s, r, caller, self.side, run)
         from . import progress
-        return p | dict(sends=True, advice=progress.enough(d['progress'], d, chosen).replace('. To ask anyway, add --anyway', '')), lambda: s.start(r, caller, task, '', scope, chosen[0] if not both and not solo else '', mode='standard' if both else 'quick' if focus else 'auto', participation='both' if both else 'single', focus=list(focus), label=run, expect=dict(identity=p['identity']))
+        return p | dict(sends=True, advice=progress.enough(d['progress'], d, chosen).replace('. To ask anyway, add --anyway', '')), lambda: s.start(r, caller, task, '', scope, chosen[0] if not both and not solo else '', memory='none', mode='standard' if both else 'quick' if focus else 'auto', participation='both' if both else 'single', focus=list(focus), label=run, expect=dict(identity=p['identity']))
 
     def may_recheck(self, a, run):
         d = track.standing(self.store, self.root, self.caller, self.side, run); ids = [k['id'] for k in d['findings'] if (k['id'] in a['ids'] if a.get('ids') else k['blocking'] and k['state'] in ('open', 'needs a recheck', 'recheck by its own author only'))]
@@ -239,7 +239,7 @@ class Desk:
         caller, chosen = self.people(a); s = plans.status(self.store, self.root, 'PLAN.md', caller)
         if s['problems']: raise Refused('the plan is not ready: ' + '; '.join(s['problems']))
         raw, body = plans.read(self.root, 'PLAN.md'); both = len(chosen) > 1; task = plans.question('PLAN.md', str(a.get('about', ''))); files = ['PLAN.md', *[f for f in s['files'] if (self.root / f).is_file()][:8]]; shown = {f: digest(staged.plain(self.root, f)) for f in files}
-        return dict(sends=True, files=[dict(path=f, change='sent as it is') for f in files], reviewers=[dict(reviewer=p) for p in chosen], calls=len(chosen), limit=self.store.settings(self.root)['calls']), lambda: self.same_plan(raw) or self.store.start(self.root, caller, task, '', 'project', '' if both else chosen[0], mode='standard' if both else 'auto', participation='both' if both else 'single', paths=files, label=run, subject=plans.subject(s, body), expect=dict(files=shown))
+        return dict(sends=True, files=[dict(path=f, change='sent as it is') for f in files], reviewers=[dict(reviewer=p) for p in chosen], calls=len(chosen), limit=self.store.settings(self.root)['calls']), lambda: self.same_plan(raw) or self.store.start(self.root, caller, task, '', 'project', '' if both else chosen[0], memory='none', mode='standard' if both else 'auto', participation='both' if both else 'single', paths=files, label=run, subject=plans.subject(s, body), expect=dict(files=shown))
 
     def may_build(self, a, run):
         s, r = self.store, self.root; who = [p for p in a.get('builders') or [] if p in PROVIDERS]; own = '' if s.person else self.caller
@@ -287,7 +287,7 @@ class Desk:
         def go():
             m = self.one(a)
             if m['inspections'] >= builds.INSPECTIONS: raise Refused('both inspection rounds for this build are used. Nothing was sent')
-            q = s.start(r, caller, 'Inspect this change. Decide whether it does exactly what was asked, nothing else, and whether it is safe to use. Request: ' + builds.request(m), '', 'candidate', p, mode='auto', participation='single', label=m['run'], authors=m['authors'], subject=builds.subject(s, self.log.project, m), expect=dict(identity=m['identity'])); m['inspections'] += 1; builds.save(s, self.log.project, m); return q
+            q = s.start(r, caller, 'Inspect this change. Decide whether it does exactly what was asked, nothing else, and whether it is safe to use. Request: ' + builds.request(m), '', 'candidate', p, memory='none', mode='auto', participation='single', label=m['run'], authors=m['authors'], subject=builds.subject(s, self.log.project, m), expect=dict(identity=m['identity'])); m['inspections'] += 1; builds.save(s, self.log.project, m); return q
         return dict(sends=True, reviewers=[dict(reviewer=p)], calls=1, files=[dict(path=x['path'], change=x['change']) for x in m.get('changes', [])]), go
     def may_apply(self, a, run):
         m = self.one(a); d = builds.standing(self.store, self.root, self.caller, m); bad = builds.collisions(self.store, self.root, self.log.project, m); anyway = a.get('anyway') is True

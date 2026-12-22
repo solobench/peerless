@@ -1,7 +1,7 @@
 // Three streams of light, one per assistant, crossing behind the page. Still for people who ask for less motion, and paused while out of sight.
 const STREAMS = [['255,122,69', 0], ['47,224,176', 2.1], ['127,139,255', 4.2]], LINES = 34;
 export function draw(canvas, t) {
-  const g = canvas.getContext('2d'), W = canvas.clientWidth, H = canvas.clientHeight, k = Math.min(devicePixelRatio || 1, 1.5);
+  const g = canvas.getContext('2d'), W = canvas.clientWidth, H = canvas.clientHeight, k = Math.min(devicePixelRatio || 1, W < 700 ? 1 : 1.5);
   if (canvas.width !== Math.round(W * k)) { canvas.width = Math.round(W * k); canvas.height = Math.round(H * k); }
   g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   const glow = (x, y, r, c, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(0, 0, W, H); };

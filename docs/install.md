@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/
 | Mac, Intel | `peerless-6.0.1-macos-x86_64.tar.gz` | installed and tested offline under Intel emulation. 6.0.0 was also used offline on an Intel Mac. Real reviews were not tried there |
 | Python 3.11 or later | `peerless_mcp-6.0.1-py3-none-any.whl` | for people who manage their own Python |
 
-The first two contain everything they need. The one line above picks the right one. If you download a file yourself, use `curl`. macOS marks files that come through a browser and blocks programs without an Apple signature, and Peerless has none. The start scripts recognise such a copy and tell you, before anything runs.
+The first two include Python. You also need Git, which comes with Apple's command line tools (`xcode-select --install`). The one line above picks the right one. If you download a file yourself, use `curl`. macOS marks files that come through a browser and blocks programs without an Apple signature, and Peerless has none. The start scripts recognise such a copy and tell you, before anything runs.
 
 With your own Python and [uv](https://docs.astral.sh/uv/):
 
@@ -34,7 +34,7 @@ Use the file from the release page. Peerless is not on the Python package index.
 
 ## What the installer changes
 
-It copies the program to `~/.peerless`, adds the short command `~/.local/bin/peerless` if nothing is there, and connects each assistant it finds. It lists every file it changed. Entries of other tools stay as they are.
+It copies the program to `~/.peerless`, adds the short command `~/.local/bin/peerless` if nothing is there, and connects each assistant it finds: the connection, a short instruction block or skill, session start and stop hooks, and permission for its review tools to run without asking each time. It lists every settings file it changed outside `~/.peerless`. Entries of other tools stay as they are.
 
 | Assistant | After installing | First thing to say |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Version 5.3.0 does not have the stricter folder rules of 6.0.0. Rollback says so
 peerless uninstall
 ```
 
-This disconnects the assistants and puts their settings back. The program and your records stay until you say otherwise:
+This disconnects the assistants and removes what Peerless added to their settings. The program and your records stay until you say otherwise:
 
 ```sh
 peerless uninstall --delete-data

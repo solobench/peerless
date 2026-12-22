@@ -147,8 +147,9 @@ export function wave(motion) {
       for (let j = 0; j < 3; j++) { const x = w * (.2 + j * .3), y = hh * .36, r = w * .26, g = ctx.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, ['#ff70454f', '#13cdb342', '#6e48ff56'][j]); g.addColorStop(1, '#00000000'); ctx.fillStyle = g; ctx.globalAlpha = 1; ctx.fillRect(0, 0, w, hh); }
       for (let j = 0; j < 2; j++) for (let i = 0; i < 42; i++) { const a = i / 41; ctx.beginPath(); for (let x = 0; x <= w + 3; x += 3) { const u = x / w; ctx.lineTo(x, hh * (.362 + .145 * Math.sin(u * 14 + t + j * 2.6 + a * 2) + .075 * Math.cos(u * 24 - t * .74 + 3 * a) + .14 * (a - .5) * Math.sin(u * 27 + 1.5 * t))); } ctx.strokeStyle = grad; ctx.globalAlpha = (.078 + Math.pow(a, 6) * .55) * (j ? .56 : 1); ctx.lineWidth = .62; ctx.stroke(); }
       ctx.fillStyle = '#fff'; for (let i = 0; i < 95; i++) { ctx.globalAlpha = .14 + .24 * Math.abs(Math.sin(i * 9 + t)); ctx.fillRect((Math.sin(i * 123.45) * 8127 + 9000) % w, hh * (.04 + ((i * 37) % 77) / 107) + 4 * Math.sin(t + i), 1.15, 1.15); } t += .013; }
-    if (!still && !document.hidden) cycle = requestAnimationFrame(draw);
+    if (!still && !document.hidden && seen) cycle = requestAnimationFrame(draw);
   }
-  draw(1); awake = still ? null : () => { cancelAnimationFrame(cycle); cycle = requestAnimationFrame(draw); };
+  eye.disconnect(); seen = true; if (!still) eye.observe(c); draw(1); awake = still ? null : () => { cancelAnimationFrame(cycle); cycle = requestAnimationFrame(draw); };
 }
+let seen = true; const eye = new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) awake?.(); });          // scrolled out of sight: rest
 let awake = null; document.addEventListener('visibilitychange', () => { if (!document.hidden && canvas && awake) awake(); });

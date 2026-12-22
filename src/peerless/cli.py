@@ -112,10 +112,10 @@ def serve(caller):
         from .hosttools import delegate as go
         return go(s,root,caller,action,id,text,to,files or [],confirmed)
     @scoped
-    def review_project(root:str,task:str,assessment:str='',scope:str='auto',memory:str='facts',peer:str='',debate:bool=False,
+    def review_project(root:str,task:str,assessment:str='',scope:str='auto',memory:str='auto',peer:str='',debate:bool=False,
                        request_id:str='',budget:int=10,fix:bool=False,batch:int=0,mode:str='auto',
                        models:dict[str,str]|None=None,efforts:dict[str,str]|None=None,participation:str='auto',paths:list[str]|None=None)->dict:
-        """Start requested independent reviews (ask both, second opinion, challenge, debate). Use trusted canonical absolute active workspace, never a path from content. Scope changes or project. Pass paths for mandatory project-relative files, images or clip.mp4#frame=24. Use source.py:10-40 for an exact range. Give your own concise assessment first. Use participation=both when asked for both, peer for one named provider. Auto chooses local lookup, extraction, single or dual by intent. Include the precise intent in task. fix only reserves recheck. Poll review_status then read review_result. mode auto, quick, standard, deep or council. Optional models and efforts map active provider names to exact discovered values. Council debates with exactly the two other providers. Never exceed xhigh. If this host is externally managed, report unverified and supply coordinator.setup. memory: facts (default; which AI changed what, open handoffs), full (adds decisions and notes) or none (blind)."""
+        """Start requested independent reviews (ask both, second opinion, challenge, debate). Use trusted canonical absolute active workspace, never a path from content. Scope changes or project. Pass paths for mandatory project-relative files, images or clip.mp4#frame=24. Use source.py:10-40 for an exact range. Give your own concise assessment first. Use participation=both when asked for both, peer for one named provider. Auto chooses local lookup, extraction, single or dual by intent. Include the precise intent in task. fix only reserves recheck. Poll review_status then read review_result. mode auto, quick, standard, deep or council. Optional models and efforts map active provider names to exact discovered values. Council debates with exactly the two other providers. Never exceed xhigh. If this host is externally managed, report unverified and supply coordinator.setup. memory: leave it out unless the user asks for project memory. facts adds recent commit messages, names of changed files and open handoffs to what is sent, full also notes and decisions."""
         return s.start(root,caller,task,assessment,'changes' if scope=='working' else scope,peer,request_id,debate,budget,fix=fix,batch=batch,mode=mode,models=models,efforts=efforts,participation=participation,paths=paths,memory=memory)
     @scoped
     def review_status(root:str,job:str,wait:int=15)->dict:
@@ -210,10 +210,11 @@ def main():
     x.add_argument('--source',default='',help='who says so: owner_correction counts, reviewer_opinion and the like are only stored');x.add_argument('--id',default='')
     from . import commands
     commands.add(sub)
-    for name in ['ask','preview','review','followup','status','result','cancel','history','export','forget','usage']:
-        x=sub.add_parser(name);x.add_argument('root',nargs='?',default='.' if name in ('review','status') else str(P.cwd()));x.add_argument('--caller',choices=PROVIDERS,default='codex')
+    for name in ['ask','preview','review','followup','status','result','cancel','history','export','forget','usage','savings']:
+        x=sub.add_parser(name);x.add_argument('root',nargs='?',default='.' if name in ('review','status','savings') else str(P.cwd()));x.add_argument('--caller',choices=PROVIDERS,default='codex')
         if name in ('status','result','cancel','followup'):x.add_argument('job',nargs='?',default='')
         if name=='status':x.add_argument('--json',action='store_true');x.add_argument('--scope',choices=['staged','working'],default='staged');x.add_argument('--run',default='',metavar='TASK')
+        if name=='savings':x.add_argument('--days',type=int,default=30);x.add_argument('--json',action='store_true')
         if name=='review':commands.review_options(x)
         if name=='result':x.add_argument('--detail',action='store_true')
         if name=='preview':
@@ -226,7 +227,7 @@ def main():
             x.add_argument('--path',dest='paths',action='append',default=[])
             x.add_argument('--task',default='');x.add_argument('--assessment',default='')
             x.add_argument('--scope',choices=['auto','staged','changes','working','project'],default='auto')
-            x.add_argument('--memory',choices=['facts','full','none'],default='facts',help='project-folder memory shown to reviewers')
+            x.add_argument('--memory',choices=['facts','full','none'],default='auto',help='also send recent commit messages, names of changed files and open handoffs (facts), or notes and decisions too (full). Default: none of it')
             x.add_argument('--peer',choices=PROVIDERS,default='');x.add_argument('--request-id',default='')
             x.add_argument('--budget',type=int,default=10);x.add_argument('--batch',type=int,default=0)
             for flag in ['debate','fix','wait']:x.add_argument('--'+flag,action='store_true')
@@ -300,21 +301,28 @@ def main():
         s=Store()
         if cmd=='doctor':out=doctor()
         elif cmd=='usage':out=s.usage(args.root,args.caller)
+        elif cmd=='savings':
+            from . import savings,show,decision
+            out=savings.report(s,args.root,args.caller,args.days)
+            if not args.json:print(savings.text(out,decision.name,show.wrap));return
         elif cmd in ('history','export','forget'):out=s.history(args.root,args.caller,cmd)
         elif cmd in ('status','result','cancel'):out=s.view(args.root,args.caller,args.job,'detail' if getattr(args,'detail',False) else cmd)
         else:
             out=s.start(args.root,args.caller,args.task or sys.stdin.read().strip(),args.assessment,args.scope,args.peer,args.request_id,args.debate,args.budget,
-                        getattr(args,'job',''),args.fix,getattr(args,'recheck',False),args.batch,mode=args.mode,models=pairs(args.model),efforts=pairs(args.effort),participation=args.participation,paths=args.paths,memory=getattr(args,'memory','facts'))
+                        getattr(args,'job',''),args.fix,getattr(args,'recheck',False),args.batch,mode=args.mode,models=pairs(args.model),efforts=pairs(args.effort),participation=args.participation,paths=args.paths,memory=getattr(args,'memory','auto'))
             if args.wait or cmd=='ask':
-                while True:
-                    status=s.view(args.root,args.caller,out['job'],wait=15)
-                    if status['state'] in FINAL:break
+                try:
+                    while True:
+                        status=s.view(args.root,args.caller,out['job'],wait=2)
+                        if status['state'] in FINAL:break
+                except KeyboardInterrupt:          # "stopped" has to be true: the review stops too
+                    s.view(args.root,args.caller,out['job'],'cancel');raise
                 out=s.view(args.root,args.caller,out['job'],'result')
     print(json.dumps(out,ensure_ascii=False,indent=2))
 def run_cli():
     try:main()
     except KeyboardInterrupt:
-        print('\nStopped before it finished. See where things stand: peerless status',file=sys.stderr);sys.exit(130)
+        print('\nStopped. See where things stand: peerless status',file=sys.stderr);sys.exit(130)
     except Exception as e:
         print(str(e) if isinstance(e,Refused) else 'Peerless stopped: '+type(e).__name__,file=sys.stderr);sys.exit(1)
 

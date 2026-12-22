@@ -22,6 +22,32 @@ def issue(i='F-1', severity='high', **kw): return dict(id=i, path='app.py', line
 def now(i, state='ok', omitted=(), path='app.py'): return dict(state=state, scope='staged', identity=i, observed=2000.0, files={path: ['0', (i or '')[:40]]}, omitted=list(omitted))
 
 
+class Confirmed(unittest.TestCase):
+    """What counts as confirmed: a failing check, or two companies that said it separately about this very version."""
+    def proof(self, log, at=A): return {k['id']: k['proof'] for k in D.decide(log, now(at))['findings']}
+    def said(self, *rows, at=A):
+        log = Log().ask('r', at)
+        for p, fam, alone in rows: log.answer('r', p, at, 'changes', [issue(alone=alone)], family=fam)
+        return log.end('r')
+
+    def test_two_separate_reports_and_everything_that_is_not_that(self):
+        both = (('codex', 'OpenAI', True), ('antigravity', 'Google', True))
+        self.assertEqual(self.proof(self.said(*both)), {'F-1': 'two'})
+        self.assertEqual(self.proof(self.said(both[0], ('antigravity', 'Google', False))), {'F-1': 'one'})          # agreed after reading the other
+        self.assertEqual(self.proof(self.said(both[0], ('claude', 'OpenAI', True))), {'F-1': 'one'})          # the same company twice
+        self.assertEqual(self.proof(self.said(both[0], ('local', 'adapter', True))), {'F-1': 'one'})          # nobody knows which model that is
+        self.assertEqual(self.proof(self.said(*both), at=B), {'F-1': 'one'})          # about an earlier version
+
+    def test_a_check_decides(self):
+        one = lambda: self.said(('codex', 'OpenAI', True)); self.assertEqual(self.proof(one().test(A, 'failed', covers=['F-1'])), {'F-1': 'test'})
+        both = self.said(('codex', 'OpenAI', True), ('antigravity', 'Google', True)); self.assertEqual(self.proof(both.test(A, 'passed', covers=['F-1'])), {'F-1': 'one'})          # two said so, and its check passes
+
+    def test_confirmed_comes_first_and_a_serious_one_is_never_cut(self):
+        from peerless import show
+        log = Log().ask('r', A); log.answer('r', 'codex', A, 'changes', [issue(f'F-{i}', issue=f'problem {i}', line=i) for i in range(1, 10)], family='OpenAI').end('r').test(A, 'failed', covers=['F-9']); d = D.decide(log, now(A)); text = show.standing(d | dict(working_differs=[], progress=None), on=False, w=100)
+        self.assertLess(text.index('Confirmed (1)'), text.index('Not confirmed yet (8)')); self.assertLess(text.index('F-9'), text.index('F-1')); self.assertTrue(all(f'F-{i}' in text for i in range(1, 10)), text)
+
+
 # name -> (events, what is staged now, required decision, reason codes that must be present, codes that must be absent)
 GONE = lambda s: dict(id='F-1', status=s, content=C[:40])
 FOUND = Log().ask('r', A).answer('r', 'codex', A, 'changes', [issue()]).answer('r', 'antigravity', A).end('r')

@@ -5,6 +5,8 @@
 # Needs: uv (https://docs.astral.sh/uv/) or Python 3.11+. Nothing is sent to any model.
 set -eu
 umask 077
+[ $# = 0 ] || { echo "This script takes no options. To leave the assistants alone: PEERLESS_NO_HOSTS=1 scripts/install.sh. Nothing was changed." >&2; exit 1; }
+[ "$(id -u)" != 0 ] || { echo "Run this without sudo. Peerless installs only for you and needs no administrator. Nothing was changed." >&2; exit 1; }
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 BASE="${PEERLESS_HOME:-$HOME/.peerless}"
 VERSION="$(sed -n "s/^__version__ = '\(.*\)'/\1/p" "$REPO/src/peerless/__init__.py")"
@@ -37,4 +39,4 @@ else
 fi
 
 # 3. Switch 'current', write the launcher and register the MCP server with each assistant.
-exec "$BASE/runtime/bin/python" -I -c "import sys;sys.path.insert(0,'$REL');from peerless.cli import run_cli;run_cli()" install
+exec "$BASE/runtime/bin/python" -I -c 'import sys;sys.path.insert(0,sys.argv.pop(1));from peerless.cli import run_cli;run_cli()' "$REL" install

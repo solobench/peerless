@@ -1,5 +1,5 @@
 """Transactional management of only the Peerless-owned portions of user settings."""
-import contextlib, fcntl, hashlib, json, os, re, stat, tempfile, time, tomllib, uuid
+import contextlib, fcntl, hashlib, json, os, re, signal, stat, tempfile, time, tomllib, uuid
 from pathlib import Path as P
 from . import __version__
 def base_dir(h):
@@ -136,14 +136,15 @@ def transform(h,rel,before,enable,legacy=False):
         if before is not None and before!=wrapper:return before
         return wrapper if enable else None
     if rel=='.peerless/bin/peerless':
+        base=str(base_dir(h));quoted=re.sub(r'(["\\$`])',r'\\\1',base)          # unchanged for ordinary paths: older releases compare these bytes
         script=('#!/bin/sh\nexec "'+str(base_dir(h))+'/runtime/bin/python" -I -c '
                 "'import sys;sys.path.insert(0,\""+str(base_dir(h))+"/current\");from peerless.cli import run_cli;run_cli()' \"$@\"\n")
         # Since 6.0 a release can bring its own runtime. The real folder is used, so a running server keeps its version.
-        own=('#!/bin/sh\nB="'+str(base_dir(h))+'"\nR=$(cd "$B/current" && pwd -P) || exit 1\nP="$R/runtime/bin/python"; [ -x "$P" ] || P="$B/runtime/bin/python"\n'
-             "exec \"$P\" -I -c 'import sys;sys.path.insert(0,sys.argv.pop(1));from peerless.cli import run_cli;run_cli()' \"$R\" \"$@\"\n")
-        if data and data not in (script,own):raise Refused('launcher collision')
+        own,unquoted=('#!/bin/sh\nB="'+x+'"\nR=$(cd "$B/current" && pwd -P) || exit 1\nP="$R/runtime/bin/python"; [ -x "$P" ] || P="$B/runtime/bin/python"\n'
+             "exec \"$P\" -I -c 'import sys;sys.path.insert(0,sys.argv.pop(1));from peerless.cli import run_cli;run_cli()' \"$R\" \"$@\"\n" for x in (quoted,base))
+        if data and data not in (script,own,unquoted):raise Refused('launcher collision')
         if enable:return own.encode()
-        return script.encode() if data and (base_dir(h)/'runtime/bin/python').exists() else before
+        return script.encode() if data and not re.search(r'["\\$`\'\n]',base) and (base_dir(h)/'runtime/bin/python').exists() else before
     if rel=='.peerless/optimizations.json':
         from .optimization import DEFAULT as defaults
         return before if before is not None or not enable else (json.dumps(defaults,indent=2)+'\n').encode()
@@ -220,10 +221,20 @@ def own_rollback(h,base,target,prior,lock):
         raise Refused('the older release could not be installed, '+('this version is active again' if not back.returncode else 'run the installer of this version again')+': '+on.stderr.strip()[:200])
     older=target.split('/')[-1]
     return dict(enabled=True,release=target,previous=prior,changed=['settings of '+older],warning='Version '+older+' does not have the stricter folder rules of this version. Records made since stay on disk and are ignored by it.' if tuple(map(int,older.split('.')))<(6,0,0) else '',next='peerless upgrade '+prior.split('/')[-1]+' brings this version back')
+@contextlib.contextmanager
+def held(lock):
+    """One installation at a time. Ctrl+C, kill and a closed window wait until the files are whole again."""
+    fcntl.flock(lock,fcntl.LOCK_EX)
+    late={s for s in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP) if signal.getsignal(s)!=signal.SIG_IGN}
+    def stop():
+        if signal.sigpending()&late:raise KeyboardInterrupt
+    usual=signal.pthread_sigmask(signal.SIG_BLOCK,late)          # programs started meanwhile, an older release too, inherit this
+    try:yield stop
+    finally:signal.pthread_sigmask(signal.SIG_SETMASK,usual)          # a signal that waited arrives here
 def manage(h,cmd):
+    if os.geteuid()==0 and h.stat().st_uid!=0:raise Refused('nothing was changed: run this without sudo. Peerless belongs to one user and needs no administrator')
     base=base_dir(h);b=base/'backups';b.mkdir(parents=True,exist_ok=True,mode=0o700)
-    with (base/'install.lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
+    with (base/'install.lock').open('a') as lock,held(lock) as stop:
         live=base/'current';target='releases/'+__version__
         if live.exists() and not live.is_symlink():raise Refused('current path owned by another installation')
         prior=os.readlink(live) if live.is_symlink() else None
@@ -292,12 +303,14 @@ def manage(h,cmd):
         try:
             if enable and target!=prior:
                 if not re.fullmatch(r'releases/[0-9.]+',target) or not (base/target/'peerless/cli.py').is_file():raise Refused('invalid release')
-                switch(live,target)
+                # The way back first. If the power fails in between, installing again repairs it.
                 if prior and cmd!='rollback':switch(base/'previous',prior)
+                switch(live,target)
             for rel,old,new in changes:
-                put(h/rel,old,new);done.append((rel,old,new))
+                stop();put(h/rel,old,new);done.append((rel,old,new))
+            stop()
             if enable and not legacy and not all(registered(h,p) for p in hosts):raise Refused('registration validation')
-        except Exception:
+        except BaseException:          # Ctrl+C too
             conflicts=[]
             for rel,old,new in reversed(done):
                 try:put(h/rel,new,old)
@@ -320,9 +333,9 @@ def words(cmd,out):
         found=', '.join(names[p] for p in out['assistants'])
         easy=shutil.which('peerless')
         return '\n'.join([f"Peerless {out['release'].split('/')[-1]} is installed.",
-            f'Connected: {found}. Restart those apps once.' if found else 'No assistant was connected. Local checks work without one.',
+            f'Connected: {found}. Restart those apps once.' if found else 'No assistant was connected. Your own tests and checks work without one. For a review, install Claude Code, Codex or Antigravity (Gemini), sign in, then run: peerless install',
             'Settings changed: '+(', '.join('~/'+x for x in out['changed'] if not x.startswith('.peerless')) or 'none'),
-            '','Next  '+('peerless demo' if easy else '~/.peerless/bin/peerless demo'),*([] if easy else ['Your terminal does not look in ~/.local/bin yet. Use the full path above, or add that folder to PATH.'])])
+            '','Next  '+('peerless demo' if easy else '~/.peerless/bin/peerless demo'),'Then, in your own Git project:','  git add <files>     choose what goes into the next commit','  peerless review     shows what would be sent, and asks before sending',*([] if easy else ['','Your terminal cannot find "peerless" yet. Run this once, then open a new window:','  echo \'export PATH="$HOME/.local/bin:$PATH"\' >> ~/.zshrc'])])
     if cmd=='uninstall':return 'Peerless is disconnected and its settings are removed.\nStill here: the program in ~/.peerless, and your records in ~/Library/Application Support/Peerless.\nTo delete those too: ~/.peerless/bin/peerless uninstall --delete-data'
     return '\n'.join(x for x in (f"Now active: {out['release'].split('/')[-1]}",out.get('warning',''),out.get('next','')) if x)
 def delete_everything(h,yes):

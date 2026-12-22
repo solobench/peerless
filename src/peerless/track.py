@@ -157,11 +157,11 @@ def finished(store, root, caller, j, phase, scope=None, need=None, texts=None):
     for p in j['seats']:
         r = latest.get(p); calls = [a for a in j['calls'] if a['provider'] == p and a.get('role', 'peer') in ('peer', 'self')]
         if r and identity:
-            findings = []
+            findings = []; told = {x['id'] for x in j.get('open_issues') or []}; own = {(x['path'], x['line']) for x in ((j['rounds'][0] if j['rounds'] else {}).get(p) or {}).get('findings', [])}
             for f in r['findings']:
                 anchor = digest(line(f['path'], f['line']))[:16] if line(f['path'], f['line']) else ''
                 item = dict(path=f['path'], line=f['line'], severity=f['severity'] if f['kind'] != 'preference' else 'low', issue=f['issue'], test=f['test'], anchor=anchor, content=(now.get(f['path']) or [0, None])[1], kind=f['kind'])
-                same, unclear = match_finding(item, known, renamed); item['id'] = same or finding_id(f['path'], anchor, f['issue'])
+                same, unclear = match_finding(item, known, renamed); item['id'] = same or finding_id(f['path'], anchor, f['issue']); item['alone'] = (f['path'], f['line']) in own and item['id'] not in told
                 if unclear: item['unclear'] = unclear
                 findings.append(item); known.append(item)
             missing = coverage(need or {}, j.get('packets', {}).get(p), scope.changes if scope else [])

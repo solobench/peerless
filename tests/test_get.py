@@ -34,7 +34,9 @@ class Get(unittest.TestCase):
 
     def test_a_script_that_was_cut_off_runs_nothing(self):
         whole = SCRIPT.read_text()
-        for part in (.3, .6, .9, .99): self.run_(text=whole[:int(len(whole) * part)]); self.assertEqual(self.left(), [], part)
+        end = len(whole.rstrip())
+        for cut in [int(end * part) for part in (.3, .6, .9)] + list(range(end - 26, end)):          # the last characters matter most: 'main' without its word would install
+            for word in ('demo', 'no-hosts'): self.run_(word, text=whole[:cut]); self.assertEqual(self.left(), [], whole[max(0, cut - 12):cut])
 
     def test_an_unknown_word_is_refused(self): self.assertEqual(self.run_('everything')[0], 1)
 

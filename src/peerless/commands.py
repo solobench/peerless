@@ -1,7 +1,7 @@
 """Commands for people at a terminal. Each one is a thin layer over the same functions the assistants and viewer use."""
 import json, os, re, sys, time
 from pathlib import Path
-from . import checks, decision, more, progress as rounds, show, track, work
+from . import checks, decision, more, progress as rounds, savings, show, track, work
 from .evidence import PROVIDERS, Refused, preferences, root_of, scrub
 from .journal import Journal
 
@@ -77,6 +77,7 @@ def review_options(x):
 def wait(store, root, caller, job):
     from .engine import FINAL
     on = show.color(sys.stderr); begin = time.time(); last = ''
+    if sys.stderr.isatty(): print('Waiting for the answers. Ctrl+C stops the review and keeps what has arrived.', file=sys.stderr)
     try:
         while True:
             s = store.view(root, caller, job, wait=2); text = progress(store, root, caller, job, begin)
@@ -103,7 +104,7 @@ def emit(args, data, text):
     print(json.dumps(data, ensure_ascii=False, indent=2) if args.json or text is None else text)
 
 
-def plan_review(store, root, caller, chosen, side, task, models=None, efforts=None, focus=(), run=''):
+def plan_review(store, root, caller, chosen, side, task, models=None, efforts=None, focus=(), run='', named=False, author=''):
     """What a review would send, to whom, and at most how many calls. No network and no model."""
     from . import brief, peers
     scope = {'staged': 'staged', 'working': 'changes'}[side]; now = track.observe(root, store.settings(root), side)
@@ -117,7 +118,7 @@ def plan_review(store, root, caller, chosen, side, task, models=None, efforts=No
     here = peers.available(store.settings(root)); rows = []
     for r in chosen:
         x = p['participants'].get(r, {}); problem = here.get(r) or x.get('blocked') or ''
-        rows.append(dict(reviewer=r, solo=solo, model=x.get('model'), effort=x.get('effort'), tokens=x.get('estimated_initial_input', 0), problem=problem))
+        rows.append(dict(reviewer=r, solo=solo, model=x.get('model'), effort=x.get('effort'), tokens=x.get('estimated_initial_input', 0), problem=problem, why=savings.why(r, dict(x, model=None if (models or {}).get(r) else x.get('model')), p['routing'], decision.name, solo, named, author)))
     with store.db() as db: project = store.bind(db, root, caller)['project']
     issues = track.open_issues(store, root, caller, project, scope, only=focus, run=run); rounds = min(p['envelope'][2], store.settings(root)['calls']); lines = {}
     if side == 'staged':
@@ -127,7 +128,7 @@ def plan_review(store, root, caller, chosen, side, task, models=None, efforts=No
     side_text = {'staged': 'staged changes in this folder. The working copy is not sent', 'working': 'changed working files in this folder'}[side]
     return dict(network_calls=0, scope=side, identity=now['identity'], scope_text=side_text, files=[dict(x, lines=lines.get(x['path'])) for x in now['changes']], omitted=omitted, reviewers=rows, destinations=[f"{decision.name(r)} ({track.FAMILY[r]})" for r in chosen],
                 calls=len(chosen), limit=rounds, open_issues=[i['id'] for i in issues], cost='uses your existing subscription or plan for each assistant, price unknown',
-                protection='each reviewer runs without tools, files or shell and gets only the excerpts above, with secrets removed. What the provider keeps is up to the provider', batches=p['batches'])
+                protection='each reviewer runs without tools, files or shell. It gets your question, lines from the files above and from related files, some other file paths of this folder, and open findings. Recognised secrets are replaced. What the provider keeps is up to the provider', batches=p['batches'], whole_file_tokens=savings.whole(root, store.settings(root), side))
 
 
 def demo_profile():
@@ -138,7 +139,7 @@ def demo_profile():
 
 def send(store, root, caller, chosen, side, task, args, focus=(), identity=None):
     scope = {'staged': 'staged', 'working': 'changes'}[side]; both = len(chosen) > 1
-    q = store.start(root, caller, task, '', scope, chosen[0] if not both and chosen != [caller] else '', mode='standard' if both else 'quick' if focus else 'auto', participation='both' if both else 'single', models=ids(args.model), efforts=ids(args.effort), focus=focus, blind=getattr(args, 'blind', False), label=args.run, expect=identity and dict(identity=identity))
+    q = store.start(root, caller, task, '', scope, chosen[0] if not both and chosen != [caller] else '', memory='none', mode='standard' if both else 'quick' if focus else 'auto', participation='both' if both else 'single', models=ids(args.model), efforts=ids(args.effort), focus=focus, blind=getattr(args, 'blind', False), label=args.run, expect=identity and dict(identity=identity))
     try: wait(store, root, caller, q['job'])
     except KeyboardInterrupt: store.view(root, caller, q['job'], 'cancel'); raise          # pressed just outside the waiting loop: the review must not go on alone
     return q
@@ -244,13 +245,14 @@ def perform(args, store):
         else: task = DEFAULT_TASK + (f' Purpose of the change: {args.about}' if args.about else '')
         if scrub(task)[1]: raise Refused('the description looks like it contains private data')
         before = track.standing(store, root, caller, side, args.run)
-        p = plan_review(store, root, caller, chosen, side, task, ids(args.model), ids(args.effort), focus, args.run)
+        p = plan_review(store, root, caller, chosen, side, task, ids(args.model), ids(args.effort), focus, args.run, named=bool(getattr(args, 'reviewers', '')), author=host() or (who(args.author)[0] if getattr(args, 'author', '') else ''))
         again = f"peerless {name}{' ' + ' '.join(args.ids) if name == 'recheck' and args.ids else ''}{' --scope working' if side == 'working' else ''}{' --with ' + args.reviewers if args.reviewers else ''} --yes"; p['confirm'] = again
         if all(r['problem'] for r in p['reviewers']): raise Refused('no reviewer is available: ' + '; '.join(f"{decision.name(r['reviewer'])} {r['problem']}" for r in p['reviewers']) + '. See: peerless setup')
         why = rounds.enough(before['progress'], before, chosen)
         if why: p['stop'] = why
         if why and args.yes and not args.anyway: raise Refused(why)
         if not args.yes:
+            if sys.stdin.isatty() and not args.json: p['confirm'] = 'type y to send this, or press Enter to send nothing'
             emit(args, p, show.preview(p))
             if args.json or not confirm('Send this now? [y/N]'): return 0
             if track.observe(root, store.settings(root), side).get('identity') != p['identity']: raise Refused('the files changed since the preview. Look at the new preview first')

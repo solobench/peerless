@@ -119,14 +119,17 @@ def preview(root,caller,task,mode,scope,peer='',debate=False,fix=False,participa
         options=cached_plan(route['mode'],candidates,task,route['tier'])
         seats=[next((p for p in candidates if not options[p].get('blocked')),seats[0])]
         route.update(peers=seats,basis='cached availability, live allowance pressure rechecked on ask')
-    compiled=compile_packet(task,route,m,ev,caller,seats)
     table=meter.settings()
     env=table['envelopes'][route['route']]
+    # The same last selection as in the review itself. Without it the preview named several times what is really sent.
+    from . import memory, peers, savings
+    if scope in ('staged','changes') and ev['excerpts']:ev=memory.packet(ev,m,texts,*memory.update(Store(),m,texts),task,env[0],route['impact']=='critical')
+    compiled=compile_packet(task,route,m,ev,caller,seats)
     plan=cached_plan(route['mode'],seats,task,route['tier'],models,efforts)
     for p,item in plan.items():
         if p in c['disabled']:item['blocked']='disabled by user'
         item['role']='reader if local evidence insufficient' if route['tier']=='reading' else 'peer'
-        n=(len(pack(deliver(compiled,p,ev)).encode())+2)//3+850
+        n=savings.tokens(peers.prompt(dict(deliver(compiled,p,ev),nonce='0'*16),1,dict(c,tier=route['tier'])))          # the very text the reviewer gets
         item['estimated_initial_input']=n
         item['estimated_initial_credits']=meter.price(table,p,item.get('model'),n,0,env[1])
     return dict(preview_only=True,network_calls=0,routing=route,snapshot=m['snapshot'],participants=plan,coordinator=caller,

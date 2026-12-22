@@ -23,8 +23,8 @@ export function frame(root, t) {
   show(e1, t, 3.8, 5.8); show(e2, t, 6.05, 7.9); show(e3, t, 8.2, 10.6); show(e4, t, 10.9, 99);
 }
 export function play(root, again) {
-  build(root); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { frame(root, 7); again.hidden = true; return; }
-  let begin = 0, id = 0; const tick = now => { begin ||= now; const t = (now - begin) / 1000; frame(root, t); if (t < LENGTH) id = requestAnimationFrame(tick); };
+  build(root); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { frame(root, 12.5); again.hidden = true; return; }
+  let begin = 0, id = 0; const tick = now => { begin = begin || now; const t = (now - begin) / 1000; frame(root, t); if (t < LENGTH) id = requestAnimationFrame(tick); };
   const go = () => { cancelAnimationFrame(id); begin = 0; id = requestAnimationFrame(tick); }; again.addEventListener('click', go); frame(root, 0);
   const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); go(); } }, {threshold: .35}); seen.observe(root);          // not before anyone can see it
 }

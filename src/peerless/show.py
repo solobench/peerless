@@ -75,8 +75,16 @@ def standing(d, on=None, w=None, sent=()):
     shown = [r for r in d['reasons'] if not r.get('informational')]
     if shown:
         out.append('')
-        for r in shown[:6]: out.append(wrap(r['text'], '    ', w, '  - '))
-        if len(shown) > 6: out.append(f'    and {len(shown) - 6} more, see peerless status --json')
+        known = {k['id']: k for k in d['findings']}; mine = [r for r in shown if r.get('finding') in known]; rest = [r for r in shown if r not in mine]; left = max(0, len(rest) - 6)
+        for head, kinds in HEADS[:2]:          # what is shown to be true comes first. A serious one is never cut
+            rows = [r for r in mine if known[r['finding']].get('proof') in kinds]
+            if rows: out.append(f'  {head} ({len(rows)})')
+            for i, r in enumerate(rows):
+                k = known[r['finding']]
+                if i < 6 or k['severity'] in ('critical', 'high'): out.append(wrap(f"{r['text']}. {proof(k)}", '    ', w, '  - '))
+                else: left += 1
+        for r in rest[:6]: out.append(wrap(r['text'], '    ', w, '  - '))
+        if left: out.append(f'    and {left} more, see peerless status --json')
     for r in d['reasons']:
         if r.get('informational'): out.append(wrap(r['text'], '    ', w, '  . '))
     out += ['', paint('Next  ', '1', on) + wrap(next_step(d), '      ', w, '').lstrip()]
@@ -85,15 +93,29 @@ def standing(d, on=None, w=None, sent=()):
     return '\n'.join(out)
 
 
+HEADS = (('Confirmed', ('test', 'two')), ('Not confirmed yet', ('one',)), ('Closed or set aside', ('done',)))
+
+
+def proof(k):
+    """Why a finding counts as confirmed, or not yet. Two assistants agreeing after reading each other is not two reports."""
+    if k.get('proof') == 'test': return 'Its check fails on this version'
+    if k.get('proof') == 'two': return f"Reported separately by {join(k['alone'])}"
+    return ('Named by two, but not separately on this version' if len(k['by']) > 1 else 'One reviewer only') + (', and its check passes' if k['reproduces'].startswith('no,') else '')
+
+
 def findings(d, on=None, w=None):
     on = color() if on is None else on; w = w or width(); out = []
     if not d['findings']: return 'No findings were reported for this task.'
     rows = (d.get('progress') or {}).get('rounds') or []; last = {i: w_ for k, w_ in WORDS.items() for i in (rows[-1][k] if len(rows) > 1 else [])}
-    for k in d['findings']:
+    for head, kinds in HEADS:
+      group = [k for k in d['findings'] if k.get('proof', 'one') in kinds]
+      if group: out += [paint(f'{head} ({len(group)})', '1', on), '']
+      for k in group:
         out.append(paint(f"{k['id']}  {k['severity']}", '1', on) + f"  {k['path']}:{k['line']}")
         out.append(wrap(k['issue'], '    ', w))
         out.append(wrap(f"Reported by {join(name(p) for p in k['by'])} on version {d['versions'].get(k['first'], '?')}.", '    ', w))
         out.append(wrap(f"Still happens?    {k['reproduces']}", '    ', w)); out.append(wrap(f"Independent view  {k['state']}", '    ', w))
+        if k.get('proof') != 'done': out.append(wrap(f"Confirmed?        {proof(k)}", '    ', w))
         if k['id'] in last: out.append(wrap(f"Last round        {last[k['id']]}", '    ', w))
         if k.get('decided'): out.append(wrap(f"Your decision     {k['decided']['decision'].replace('_', ' ')}: {k['decided']['reason']}", '    ', w))
         if k.get('test'): out.append(wrap(f"Smallest check    {k['test']}", '    ', w))
@@ -121,9 +143,11 @@ def preview(p, on=None, w=None):
     if len(p['files']) > 12: out.append(f"  and {len(p['files']) - 12} more")
     for o in p['omitted'][:6]: out.append(wrap(f"not sent: {o.get('path') or str(o.get('count')) + ' files'}, {o['reason']}", '    ', w, '  '))
     out.append('')
-    for r in p['reviewers']: out.append(f"  {name(r['reviewer']):7} {r['model'] or 'model unknown'}" + (f"  {r['problem']}" if r.get('problem') else f"  about {r['tokens']:,} tokens of input"))
+    for r in p['reviewers']: out.append(f"  {name(r['reviewer']):7} {r['model'] or 'model unknown'}" + (f"  {r['problem']}" if r.get('problem') else f"  about {r['tokens']:,} tokens")); r.get('why') and out.append(wrap(f"why: {r['why']}", '          ', w))
     if any(r.get('solo') for r in p['reviewers']): out.append(wrap('This is the only assistant here, so a fresh session of it reviews, without your chat. A different assistant would be a stronger second opinion.', '  ', w, '  '))
     out.append(wrap(f"Goes to: {join(p['destinations'])}. Planned calls: {p['calls']}, at most {p['limit']}. Cost: {p['cost']}", w=w))
     out.append(wrap(f"Protection: {p['protection']}", w=w))
+    ok = [r['tokens'] for r in p['reviewers'] if r.get('tokens')]; full = p.get('whole_file_tokens')
+    if ok and full: out.append(wrap(f"Size: about {max(ok):,} tokens each, instructions included. The changed files in full would be about {full:,}" + ('' if full > max(ok) else ', so nothing is saved this time') + '. Estimates.', w=w))
     if p.get('open_issues'): out.append(wrap(f"Also asks whether these are fixed: {', '.join(p['open_issues'])}", w=w))
     out += ['', paint('Next  ', '1', on) + p['confirm']]; return '\n'.join(out)

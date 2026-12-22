@@ -131,11 +131,13 @@ def decide(events, scope, requirements=None):
         d = e['data']
         if e['kind'] == 'review.answered' and d.get('scope', 'staged') == side:
             for f in d.get('findings', []):
-                k = issues.setdefault(real(f['id']), dict(id=real(f['id']), path=f['path'], line=f['line'], severity=f['severity'], issue=f['issue'], test=f.get('test', ''), first=d.get('identity'), by=[], closed=None, decided=None, reopened=False))
+                k = issues.setdefault(real(f['id']), dict(id=real(f['id']), path=f['path'], line=f['line'], severity=f['severity'], issue=f['issue'], test=f.get('test', ''), first=d.get('identity'), by=[], alone=[], closed=None, decided=None, reopened=False))
                 if k['closed']: k['reopened'] = True
                 said[(k['id'], d.get('identity'), d['reviewer'])] = 'open'
                 k.update(path=f['path'], line=f['line'], last=d.get('identity'), content=f.get('content'), closed=None, severity=min(k['severity'], f['severity'], key=('critical', 'high', 'medium', 'low').index))
                 if d['reviewer'] not in k['by']: k['by'].append(d['reviewer'])
+                fam = d.get('family')          # said in the first round, before seeing anyone else's answer, about exactly this version
+                if f.get('alone') and d.get('identity') == now and fam in ('OpenAI', 'Anthropic', 'Google') and fam not in k['alone']: k['alone'].append(fam)
                 if f.get('unclear'): k['possibly_same_as'] = [real(x) for x in f['unclear']]
             for c in d.get('closures', []):
                 k = issues.get(real(c['id']))
@@ -157,7 +159,8 @@ def decide(events, scope, requirements=None):
         elif same(k['closed']): k['state'] = 'closed by ' + name(k['closed']['by']) + (', fresh session' if k['closed'].get('solo') else '') if k['closed']['independent'] else 'recheck by its own author only'
         elif k.get('last') == now: k['state'] = 'open'
         else: k['state'] = 'needs a recheck'
-        k['blocking'] = k['severity'] in BLOCKING
+        k['blocking'] = k['severity'] in BLOCKING; shown = k['reproduces'].startswith('yes'); gone = k['reproduces'].startswith('no,')
+        k['proof'] = 'done' if k['state'] == 'set aside by you' else 'test' if shown else 'done' if k['state'].startswith('closed by') else 'two' if len(k['alone']) > 1 and not gone else 'one'
     findings = sorted(issues.values(), key=lambda k: (('critical', 'high', 'medium', 'low').index(k['severity']), k['id']))
     # --- the decision
     current = [r for r in reviewers if r['state'] == 'current']; older = [r for r in reviewers if r['state'] == 'older version']

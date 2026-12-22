@@ -94,9 +94,9 @@ class Busy(Repo):
     def test_records_that_are_busy_once_do_not_end_the_check_ins(self):
         self.stage_bug()
         q = self.s.start(self.r, 'claude', 'Review only what I staged', launch=False, memory='none', participation='both'); real, failed, seen = self.s.db, [], []
-        def db():
+        def db(*wait):
             if threading.current_thread() is not threading.main_thread() and threading.current_thread().name.endswith('(heartbeat)') and not failed: failed.append(1); raise sqlite3.OperationalError('database is locked')
-            return real()
+            return real(*wait)
         def slow(p, *a):
             with real() as d: d.execute('UPDATE jobs SET lease=? WHERE id=?', (time.time() + 20, q['job']))
             end = time.time() + 10
@@ -107,6 +107,42 @@ class Busy(Repo):
             return dict(status='ok', actual_model='x'), None
         with patch.object(engine, 'BEAT', .1), patch.object(self.s, 'db', db): run(self.s, self.r, 'claude', q['job'], q['owner'], slow)
         self.assertTrue(failed); self.assertTrue(seen, 'the review stopped checking in after one busy moment')
+
+    def ask(self, **kw): self.stage_bug(); return self.s.start(self.r, 'claude', 'Review only what I staged', participation='both', **kw)
+    def phases(self):
+        with self.s.db() as db: return [tuple(r) for r in db.execute('SELECT phase, lease>? FROM jobs', (time.time(),))]
+
+    def test_an_interrupted_start_frees_the_project_at_once(self):
+        for where in ('peerless.track.opened', 'peerless.engine.Store.spawn'):
+            with patch(where, side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt): self.ask()
+            self.assertEqual(self.phases()[-1], ('cancelled', 0), where); self.f.write_bytes(b'now <= expiry # ' + where.encode() + b'\n'); self.g('add', '.')
+        q = self.ask(launch=False); self.assertFalse(q.get('reused'))          # and the next one is a new one
+
+    def test_a_worker_that_dies_is_noticed_at_once(self):
+        q = self.ask(launch=False); self.s.watch(subprocess.Popen(['/usr/bin/false']), q['job'], q['owner']); self.assertEqual(self.phases(), [('interrupted', 0)])
+
+    def test_a_worker_that_starts_at_the_last_moment_gets_its_full_time(self):
+        q = self.ask(launch=False); left = []
+        with self.s.db() as db: db.execute('UPDATE jobs SET lease=?', (time.time() + 3,))
+        def look(p, *a):
+            with self.s.db() as db: left.append(db.execute('SELECT lease FROM jobs').fetchone()[0] - time.time())
+            return dict(status='ok', actual_model='x'), None
+        run(self.s, self.r, 'claude', q['job'], q['owner'], look); self.assertGreater(min(left), 60)
+
+    def test_busy_records_do_not_stop_a_call_that_is_running(self):
+        q = self.ask(launch=False); real = self.s.db; asked = []
+        def look(p, payload, n, c, stop, *a):
+            def busy(*w): raise sqlite3.OperationalError('database is locked')
+            with patch.object(self.s, 'db', busy): asked.append(stop())
+            return dict(status='ok', actual_model='x'), None
+        run(self.s, self.r, 'claude', q['job'], q['owner'], look); self.assertEqual(set(asked), {False})
+
+    def test_nothing_about_the_project_goes_out_unless_asked(self):
+        (self.r / 'other.txt').write_text('y\n'); self.g('commit', '-qam', 'MARKER-MESSAGE'); self.stage_bug(); (self.r / 'MARKER-NAME.txt').write_text('x'); sent = []
+        def look(p, payload, *a): sent.append(json.dumps(payload)); return dict(status='ok', actual_model='x'), None
+        for memory in ('auto', 'facts'):
+            self.f.write_bytes(b'now <= expiry # ' + memory.encode() + b'\n'); self.g('add', str(self.f)); q = self.s.start(self.r, 'claude', 'Review only what I staged', participation='both', launch=False, memory=memory); sent.clear(); run(self.s, self.r, 'claude', q['job'], q['owner'], look)
+            self.assertTrue(sent); self.assertEqual(any('MARKER' in x for x in sent), memory == 'facts', memory)          # the second round proves that the markers would be seen
 
 
 class Terminal(unittest.TestCase):
@@ -125,7 +161,7 @@ class Terminal(unittest.TestCase):
 
     def test_ctrl_c_before_a_review_starts_is_not_an_error_page(self):
         code = 'from peerless import cli\ndef main(): raise KeyboardInterrupt\ncli.main = main; cli.run_cli()'; r = subprocess.run([sys.executable, '-B', '-c', code], env=self.e.env, capture_output=True, text=True)
-        self.assertEqual(r.returncode, 130, r.stderr); self.assertIn('Stopped before it finished', r.stderr); self.assertNotIn('Traceback', r.stderr)
+        self.assertEqual(r.returncode, 130, r.stderr); self.assertIn('Stopped. See where things stand', r.stderr); self.assertNotIn('Traceback', r.stderr)
 
     def test_ctrl_c_while_the_program_is_still_loading(self):
         slow = 'import sys, os, signal\nclass Press:\n    def find_spec(self, name, *a):\n        if name == "peerless.engine": os.kill(os.getpid(), signal.SIGINT)\nsys.meta_path.insert(0, Press())\n'
