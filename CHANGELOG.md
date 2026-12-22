@@ -3,7 +3,7 @@
 ## 6.0.1
 
 - **Fixed:** Ctrl+C while Peerless was loading or preparing printed a Python error. It now ends with one plain sentence and code 130, and cancels a review that had started.
-- **Fixed:** on a very busy Mac a healthy review could be declared stopped, because it had only 45 seconds to start or check in. It now has minutes. A review that really crashed is noticed after two to three minutes instead.
+- **Fixed:** on a very busy Mac a healthy review could be declared stopped, because it had only 45 seconds to start or check in. It now has minutes, and keeps checking in when its records are busy for a moment. A review that really crashed is noticed after two to three minutes instead.
 - **One line to try, one line to install.** `get.sh` picks the right download and checks its published sum before anything runs.
 - **A website** where you can use the workspace with a scripted example before you install anything.
 - A new README and new pictures, also for phones and dark mode.

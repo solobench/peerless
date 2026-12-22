@@ -23,7 +23,7 @@ def agreed(j,version,root):
         if now!=was:raise Refused(f'{path} changed between the preview and the start. Nothing was sent')
 
 
-STARTING, RUNNING = 180, 120          # seconds a review may stay silent before it counts as stopped. A very busy computer needs minutes, not seconds
+STARTING, RUNNING, BEAT = 180, 120, 8          # seconds a review may stay silent before it counts as stopped. A very busy computer needs minutes, not seconds
 
 
 class Store:
@@ -52,7 +52,7 @@ class Store:
             self.seats.clear()
     @contextlib.contextmanager
     def db(self):
-        with contextlib.closing(sqlite3.connect(self.file,timeout=12)) as db:
+        with contextlib.closing(sqlite3.connect(self.file,timeout=60)) as db:
             db.row_factory=sqlite3.Row
             db.execute('PRAGMA secure_delete=ON')
             with db:
@@ -377,9 +377,11 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
             waiting=r and r['cancel']==2 and not any(a['status']=='started' for a in j['calls'])
             return not r or r['cancel']==1 or waiting or r['owner']!=owner or r['lease']<time.time()
     def heartbeat():
-        while not stop_event.wait(8):
-            with store.db() as db:
-                if not db.execute('UPDATE jobs SET lease=? WHERE id=? AND owner=? AND lease>?',(time.time()+RUNNING,jid,owner,time.time())).rowcount:return
+        while not stop_event.wait(BEAT):
+            try:
+                with store.db() as db:
+                    if not db.execute('UPDATE jobs SET lease=? WHERE id=? AND owner=? AND lease>?',(time.time()+RUNNING,jid,owner,time.time())).rowcount:return
+            except sqlite3.OperationalError:continue          # the records are busy: try again at the next beat, never stop checking in
     threading.Thread(target=heartbeat,daemon=True).start()
     disabled_routes=set()
     def ask(p,payload,n,phase,material=False,math_task=None,reserve=0,images=(),batch=0):

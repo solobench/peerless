@@ -91,6 +91,23 @@ class Busy(Repo):
         with self.s.db() as db: db.execute('UPDATE jobs SET lease=? WHERE id=?', (time.time() - 1, q['job']))
         self.assertEqual(self.s.view(self.r, 'claude', q['job'])['state'], 'interrupted')          # and a dead one is still noticed
 
+    def test_records_that_are_busy_once_do_not_end_the_check_ins(self):
+        self.stage_bug()
+        q = self.s.start(self.r, 'claude', 'Review only what I staged', launch=False, memory='none', participation='both'); real, failed, seen = self.s.db, [], []
+        def db():
+            if threading.current_thread() is not threading.main_thread() and threading.current_thread().name.endswith('(heartbeat)') and not failed: failed.append(1); raise sqlite3.OperationalError('database is locked')
+            return real()
+        def slow(p, *a):
+            with real() as d: d.execute('UPDATE jobs SET lease=? WHERE id=?', (time.time() + 20, q['job']))
+            end = time.time() + 10
+            while time.time() < end:
+                with real() as d: left = d.execute('SELECT lease FROM jobs WHERE id=?', (q['job'],)).fetchone()[0] - time.time()
+                if failed and left > 60: seen.append(left); break
+                time.sleep(.05)
+            return dict(status='ok', actual_model='x'), None
+        with patch.object(engine, 'BEAT', .1), patch.object(self.s, 'db', db): run(self.s, self.r, 'claude', q['job'], q['owner'], slow)
+        self.assertTrue(failed); self.assertTrue(seen, 'the review stopped checking in after one busy moment')
+
 
 class Terminal(unittest.TestCase):
     def setUp(self): self.e = demo.Example(); self.addCleanup(self.e.close); self.e.start()

@@ -168,7 +168,7 @@ def readfile(root,rel):
             return b.decode()
     finally:os.close(fd)
 
-def git_bytes(root,*args,stdin=None,ok=(0,),limit=16_000_000,timeout=14,extra=None):
+def git_bytes(root,*args,stdin=None,ok=(0,),limit=16_000_000,timeout=60,extra=None):
     env={'PATH':'/usr/bin:/bin','HOME':str(HOME),'GIT_OPTIONAL_LOCKS':'0','GIT_CONFIG_GLOBAL':'/dev/null',
          'GIT_CONFIG_NOSYSTEM':'1','GIT_TERMINAL_PROMPT':'0','GIT_NO_LAZY_FETCH':'1','GIT_NO_REPLACE_OBJECTS':'1',
          'GIT_LITERAL_PATHSPECS':'1','LC_ALL':'C','GIT_PAGER':'cat',**(extra or {})}
