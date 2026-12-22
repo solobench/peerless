@@ -1,79 +1,55 @@
-<h1 align="center">
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/media/peerless-cover-phone.png">
-  <img src="docs/media/peerless-cover.png" width="100%" alt="Peerless. Your AI wrote it. Let another one check it. Works with Claude Code, Codex and Gemini.">
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/story-phone-dark.gif">
+  <source media="(max-width: 600px)" srcset="docs/media/story-phone-light.gif">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/story-dark.gif">
+  <img src="docs/media/story-light.gif" width="100%" alt="On your screen the code says now is less than expiry and your test passes. Git still has less than or equal, and the same test fails. Codex objects, Gemini misses it, and Peerless says stop. You stage the fix, both look again, and the change is reviewed and checked. Example with simulated reviewers.">
 </picture>
-</h1>
 
-<p align="center">
-  <strong>Claude Code, Codex and Gemini review each other's work before you commit.</strong><br>
-  Your tests run on exactly what you staged. You get one clear answer about that exact version.
-</p>
+# Your AI wrote it. Let another one check it.
 
-<p align="center">
-  <strong><a href="#install">Try&nbsp;the&nbsp;offline&nbsp;demo&nbsp;↓</a></strong> &nbsp; · &nbsp;
-  <a href="#a-real-review">See&nbsp;a&nbsp;real&nbsp;review</a> &nbsp; · &nbsp;
-  <a href="#how-it-works">How&nbsp;it&nbsp;works</a> &nbsp; · &nbsp;
-  <a href="https://github.com/hcheckpoint007-coder/peerless/releases/tag/v6.0.1">Downloads</a>
-</p>
+Peerless gets Claude Code, Codex and Gemini to review each other's work before you commit, and runs your tests on exactly what you staged.
 
-[![The live workspace. Codex asks for changes and shows the line, Gemini has no objection, and the test has failed.](docs/media/page.png)](docs/guide.md#watch-and-replay)
+```sh
+curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh -s demo
+```
 
-<p align="center"><em>Codex objects, Gemini approves, the test fails. <code>peerless live</code> shows it all in one place. Offline sample, simulated reviewers.</em></p>
+This plays the offline demo on your Mac. It installs nothing and needs no account. **[Or try the real workspace in your browser](https://hcheckpoint007-coder.github.io/peerless/#workspace)**
+
+[<picture><source media="(max-width: 600px)" srcset="docs/media/workspace-phone.png"><img src="docs/media/workspace.png" width="100%" alt="The Peerless workspace. Codex asks for changes and shows the line, the findings and the state of the review are on the right."></picture>](https://hcheckpoint007-coder.github.io/peerless/#workspace)
+
+<p align="center"><em>The workspace with a scripted example. <code>peerless live</code> opens it on your own project.</em></p>
 
 ## Why you'll want it
 
-- **A second opinion, not a second guess.** An assistant that checks its own code brings its own blind spots. Peerless asks a different one.
-- **It checks the code you're really committing.** You fixed the bug, the tests pass, and you forgot to stage the fix. Your editor looks fine. Git still has the bug. Peerless tests Git's version.
-- **No stale approvals.** Change one line and the old review is marked as old. You always know which version each reviewer saw.
-- **A test settles arguments, not a vote.** When two assistants disagree, [turn the claim into one test](docs/disagreement.md) and see who is right.
-- **Nobody fails quietly.** If a reviewer times out, the answer is "not finished", never a green tick.
+**The one who wrote it won't see it.** An assistant that checks its own code brings its own blind spots. Peerless asks a different one.
 
-Free and open source. Runs on your Mac, with the assistant plans you already have. No Peerless account, no telemetry.
+**Your screen is not what Git commits.** You fixed the bug and forgot to stage it. Your editor looks fine. Git still has the bug. Peerless tests Git's version.
+
+**An approval belongs to one version.** Change a line and the old review stops counting. You always see which version each reviewer looked at.
+
+**A test ends the argument.** When two assistants disagree, [the claim becomes one test](docs/disagreement.md), and you see who was right.
+
+**Nobody fails quietly.** If a reviewer times out, the answer is "not finished", never a green tick.
 
 ## Install
 
-**Try it first.** Paste this in an empty folder. It downloads Peerless (15 MB), checks the file, and plays the demo in a temporary project. Nothing is installed, and no AI account is needed.
-
 ```sh
-base=https://github.com/hcheckpoint007-coder/peerless/releases/download/v6.0.1
-pkg=peerless-6.0.1-macos-arm64
-curl -fLO "$base/$pkg.tar.gz" &&
-curl -fLO "$base/SHA256SUMS" &&
-shasum -a 256 -c SHA256SUMS --ignore-missing &&
-tar -xzf "$pkg.tar.gz" &&
-./$pkg/peerless demo
+curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh
 ```
 
-This is what you'll see: the tests pass on screen, fail on the staged version, and the review follows the fix.
+This downloads the release, compares it with its published sum before anything runs, installs it for you and connects the assistants it finds. No administrator password. [Read the script first](get.sh) if you like.
 
-![Offline demo. A staged test fails, the fix passes, and the review is renewed for the corrected version.](docs/media/demo.gif)
-
-The Git changes and test runs are real. The two reviewers in the demo are simulated. [Read the transcript](docs/walkthrough.md)
-
-**Like it?** Install it and connect the assistants it finds on your Mac:
-
-```sh
-./peerless-6.0.1-macos-arm64/install.sh
-```
-
-Add `--no-hosts` to leave your assistants' settings alone. For macOS 15 or later on Apple silicon. [Intel Mac or your own Python](docs/install.md#which-download) · [What the installer changes](docs/install.md#what-the-installer-changes) · [Update or roll back](docs/install.md#update-and-go-back) · [Remove](docs/install.md#remove)
-
-Peerless is not signed by Apple, so use the commands above and not the browser. They check the file for you.
-
-## Use it by asking
-
-Restart your assistant, then say what you want in plain words:
+Then restart your assistant and say:
 
 > Ask Codex and Gemini to review what I staged.
 
-> Which of your findings still apply?
+You need macOS 15 or later. For reviews, at least one of Claude Code, Codex or Antigravity, signed in. Peerless has no account and no telemetry, and uses the assistant plans you already have.
 
-One assistant is enough to start: Peerless opens a fresh session of it and labels the review that way. No assistant at all? `peerless test` still [runs your tests on the staged version](docs/guide.md#test-what-is-staged). Each reviewer needs its own signed-in command-line tool. [Setup guide](docs/install.md)
+[Install without touching my assistants' settings](docs/install.md#one-line) · [What the installer changes](docs/install.md#what-the-installer-changes) · [Update or roll back](docs/install.md#update-and-go-back) · [Remove](docs/install.md#remove)
 
 ## A real review
 
-A small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. This is what came back from the real Codex and Gemini.
+The real Codex and Gemini got a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. This is what came back.
 
 ```console
 STOP  Changes requested
@@ -92,18 +68,7 @@ Next  Fix the failing check, stage the
       fix, then: peerless test
 ```
 
-Try a real reviewer on the same sample: `peerless demo --with codex` shows what would be sent before anything is sent. It uses your provider plan.
-
-## How it works
-
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/peerless-flow-phone-dark.png">
-  <source media="(max-width: 600px)" srcset="docs/media/peerless-flow-phone-light.png">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/peerless-flow-dark.png">
-  <img src="docs/media/peerless-flow-light.png" width="100%" alt="Staged changes feed a local test and optional AI review. Fix failures, refresh old reviews and check that both apply to the current version before committing.">
-</picture>
-
-Results belong to one exact version of your staged files. Edit something, and Peerless tells you what has to be checked again. [Every status and exit code](docs/guide.md#stop-an-unreviewed-commit)
+`peerless demo --with codex` runs the same sample with a real reviewer. It shows what would be sent before anything is sent, and uses your provider plan.
 
 ## More you can do
 

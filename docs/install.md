@@ -1,5 +1,19 @@
 # Install, connect, update, remove
 
+## One line
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh
+```
+
+| End the line with | What happens |
+| --- | --- |
+| `sh` | installs Peerless and connects the assistants it finds |
+| `sh -s no-hosts` | installs Peerless and leaves your assistants' settings alone |
+| `sh -s demo` | plays the offline demo from a temporary folder, installs nothing, leaves nothing behind |
+
+[The script](../get.sh) picks the file for your processor, downloads it from the release page, and compares it with the published SHA-256 sum. If they differ, nothing is unpacked or run. The sum comes from the same place as the file, so it protects against a damaged download, not against someone who controls the release page.
+
 ## Which download
 
 | Computer | File | Tested |
@@ -8,7 +22,7 @@
 | Mac, Intel | `peerless-6.0.1-macos-x86_64.tar.gz` | installed and tested offline under Intel emulation. 6.0.0 was also used offline on an Intel Mac. Real reviews were not tried there |
 | Python 3.11 or later | `peerless_mcp-6.0.1-py3-none-any.whl` | for people who manage their own Python |
 
-The first two contain everything they need. Download them with `curl` as shown in the [README](../README.md#install). macOS marks files that come through a browser and blocks programs without an Apple signature, and Peerless has none. The start scripts recognise such a copy and tell you, before anything runs.
+The first two contain everything they need. The one line above picks the right one. If you download a file yourself, use `curl`. macOS marks files that come through a browser and blocks programs without an Apple signature, and Peerless has none. The start scripts recognise such a copy and tell you, before anything runs.
 
 With your own Python and [uv](https://docs.astral.sh/uv/):
 

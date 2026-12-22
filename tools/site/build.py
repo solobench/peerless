@@ -7,6 +7,7 @@ import argparse, hashlib, html, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; WEB = ROOT / 'src/peerless/web'
+REPO = 'https://github.com/hcheckpoint007-coder/peerless'; HOME = 'https://hcheckpoint007-coder.github.io/peerless/'
 KIND = {'macos-arm64': ('Mac with Apple silicon', 1), 'macos-x86_64': ('Mac with Intel', 2), 'py3-none-any.whl': ('Python 3.11 or later', 3)}
 
 
@@ -42,15 +43,18 @@ def build(target, base=''):
     for f in WEB.iterdir():
         if f.is_file() and f.name not in ('index.html', 'live.js'): shutil.copy2(f, target / 'example' / f.name)          # the page that reads a project is not part of a public page
     page = (WEB / 'index.html').read_text().replace('<html lang="en">', '<html lang="en" data-source="example">').replace('="/', '="'); (target / 'example/index.html').write_text(page)
-    checks = re.findall(r'^\s+equal\s+(now=.*?)$', run, re.M); made = files(base); readme = (ROOT / 'README.md').read_text()
-    values = dict(version=__version__, transcript=e(run.strip()), good=e(one(r'^  -\s+(return .*?)$', run, 'the line before')), bad=e(one(r'^  \+\s+(return .*?)$', run, 'the staged line')), equal_bad=e('At the deadline: ' + re.sub(r'\s+', ' ', checks[0])), equal_good='At the deadline the invitation is refused, as the rule says.',
-                  finding=e(re.sub(r'\s+', ' ', one(r'- F-[0-9a-f]+: (.*?)\n\s+- ', run, 'the finding'))), counterexample=e(one(r'(FAILED  deadline  on the staged files.*?wrong result: equal)', run, 'the failing check')), stale=e(one(r'(OLD  Latest change needs review.*?Gemini saw version \w, not \w)', run, 'the stale status')),
-                  availability='Install Peerless' if base else 'See how to install it', state='fine' if base else 'waiting', status='Check the sum before you unpack a file.' if base else 'Peerless is not published yet. These are the files of the present build, so you can see what will be offered. There is nothing to download from this page.',
-                  downloads=made or '<p>No build is available.</p>', install=e(one(r'```sh\n(curl .*?)```', readme, 'the install commands').strip()))
+    made = files(base); readme = (ROOT / 'README.md').read_text(); argue = (ROOT / 'docs/disagreement.md').read_text(); tidy = lambda s: '\n'.join(l.strip() for l in s.strip().splitlines())
+    values = dict(version=__version__, repo=REPO, home=HOME, downloads=made or '<p>No build is available.</p>',
+                  demo=e(one(r'^(curl -fsSL \S+/get\.sh \| sh -s demo)$', readme, 'the demo command')), install=e(one(r'^(curl -fsSL \S+/get\.sh \| sh)$', readme, 'the install command')),
+                  status='' if base else '<p class="waiting">Not published yet. These are the commands and files that will be offered.</p>',
+                  finding=e('Codex\n' + re.sub(r'\s+', ' ', one(r'- (F-[0-9a-f]+: .*?)\n\s+- ', run, 'the finding'))),
+                  both=e(one(r'^\s*(PASSED  deadline  on the working files)', run, 'the passing check') + '\n' + one(r'^\s*(FAILED  deadline  on the staged files)', run, 'the failing check')),
+                  stale=e(tidy(one(r'(OLD  Latest change needs review.*?Gemini saw version \w, not \w)', run, 'the stale status')).replace('SIMULATED REVIEWERS, offline example\n', '')),
+                  settle=e(tidy(one(r'(CLAIM CONFIRMED.*?approved\.)', argue, 'the settled claim'))), review=e(one(r'```console\n(STOP .*?)```', readme, 'the real review').rstrip()))
     text = (HERE / 'page.html').read_text()
     for k, v in values.items(): text = text.replace('{{' + k + '}}', v)
     if '{{' in text: sys.exit('a value is missing: ' + re.search(r'{{.*?}}', text)[0])
-    (target / 'index.html').write_text(text); shutil.copy2(HERE / 'site.css', target / 'site.css'); return target
+    (target / 'index.html').write_text(text); [shutil.copy2(HERE / n, target / n) for n in ('site.css', 'story.css', 'story.js')]; shutil.copy2(ROOT / 'docs/media/social.png', target / 'social.png'); (target / '.nojekyll').write_text(''); return target
 
 
 if __name__ == '__main__':

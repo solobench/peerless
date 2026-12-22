@@ -92,7 +92,6 @@ def main():
         for n, (seconds, title, blocks) in enumerate(list_, 1): p = Path(t) / f'{n}.png'; shot(browser, page(title, blocks, n, len(list_)), p, W, H, t); names += [f"file '{p}'", f'duration {seconds}']
         (Path(t) / 'list.txt').write_text('\n'.join(names + [names[-2]]) + '\n'); (OUT / 'still.png').write_bytes((Path(t) / '2.png').read_bytes())
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{t}/list.txt', '-vf', 'fps=5,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none', '-t', str(sum(s for s, _, _ in list_)), '-map_metadata', '-1', '-loop', '0', str(OUT / 'demo.gif')], check=True)
-        shot(browser, card(), OUT / 'social.png', 1280, 640, t)
     (ROOT / 'docs/walkthrough.md').write_text(walkthrough(text)); print(f'{sum(s for s, _, _ in list_):.1f} seconds, {len(list_)} scenes, {(OUT / "demo.gif").stat().st_size // 1000} KB')
 
 
