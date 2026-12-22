@@ -9,7 +9,7 @@ def _quiet(*_):
 
 _usual = signal.getsignal(signal.SIGINT) if threading.current_thread() is threading.main_thread() else None
 if _usual is signal.default_int_handler: signal.signal(signal.SIGINT, _quiet)
-import sys, os
+import sys
 from pathlib import Path as P
 os.umask(0o077)
 import argparse, json, re, subprocess as sp, tempfile, time
