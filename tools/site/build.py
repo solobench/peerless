@@ -51,7 +51,7 @@ def build(target, base='', saved=''):
                   finding=e('Codex\n' + re.sub(r'\s+', ' ', one(r'- (F-[0-9a-f]+: .*?)\n\s+- ', run, 'the finding'))),
                   both=e(one(r'^\s*(PASSED  deadline  on the working files)', run, 'the passing check') + '\n' + one(r'^\s*(FAILED  deadline  on the staged files)', run, 'the failing check')),
                   stale=e(tidy(one(r'(OLD  Latest change needs review.*?Gemini saw version \w, not \w)', run, 'the stale status')).replace('SIMULATED REVIEWERS, offline example\n', '')),
-                  settle=e(tidy(one(r'(CLAIM CONFIRMED.*?approved\.)', argue, 'the settled claim'))), review=e(one(r'```console\n(STOP .*?)```', readme, 'the real review').rstrip()))
+                  settle=e(tidy(one(r'(CLAIM CONFIRMED.*?approved\.)', argue, 'the settled claim'))), review=e(one(r'```console\n(STOP .*?)```', readme, 'the real review').rstrip().replace('\n    ', ' ')))          # the page wraps lines itself
     text = (HERE / 'page.html').read_text()
     for k, v in values.items(): text = text.replace('{{' + k + '}}', v)
     if '{{' in text: sys.exit('a value is missing: ' + re.search(r'{{.*?}}', text)[0])
