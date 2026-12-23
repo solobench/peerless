@@ -1,145 +1,86 @@
-"""Draws the cover, the features, the flow chart and the token chart of the README: python3 tools/media/diagrams.py
+"""Draws the pictures of the README: the cover, how it works, and the token chart. Black ink on paper, in light and dark, for desktop and phone.
 
-The token numbers are read from docs/capabilities.md, so a new measurement changes the picture too.
+  python3 tools/media/diagrams.py
+
+The token numbers are read from the table in docs/capabilities.md, so the picture cannot say something else than the measurement.
 """
-import math, re
-from html import escape as e
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]; OUT = ROOT / 'docs/media'
-INK, SOFT, LINE = '#f4f1fb', '#b4aecb', '#ffffff24'
-MINT, VIOLET, AMBER, RED = '#5fe0b7', '#a58bff', '#ff9d6c', '#ff8f8f'
-SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"; MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
+FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"; BLACK = '#111111'
+CLAUDE, CODEX, GEMINI = '#F28B66', '#7FD6B2', '#9DB4FF'
+THEMES = {'': dict(ink=BLACK, paper='#ffffff', soft='#555555', red='#E5342B', grey='#d4d4d4'), '-dark': dict(ink='#f2f2f2', paper='#0d1117', soft='#a5adb8', red='#ff6b5e', grey='#3d444d')}
+C = dict(THEMES[''])
 
 
-def text(x, y, s, size=20, color=INK, weight=400, font=SANS, anchor='start'):
-    return f'<text x="{x}" y="{y}" font-family="{font}" font-size="{size}" font-weight="{weight}" fill="{color}" text-anchor="{anchor}">{e(s)}</text>'
+def text(x, y, s, size, color=None, weight=400, anchor='start', tight=0): return f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}" font-weight="{weight}" fill="{color or C["ink"]}" text-anchor="{anchor}" letter-spacing="{tight}">{s}</text>'
+def line(d, color=None, width=6, dash=''): return f'<path d="{d}" fill="none" stroke="{color or C["ink"]}" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"{f" stroke-dasharray={chr(34)}{dash}{chr(34)}" if dash else ""}/>'
+def box(x, y, color, name, w=160, h=88, size=27): return f'<rect x="{x - w / 2}" y="{y - h / 2}" width="{w}" height="{h}" rx="8" fill="{color}" stroke="{C["ink"]}" stroke-width="3.5"/>' + text(x, y + size * .34, name, size, BLACK, 750, 'middle')
+def note(x, y, w=70, h=54): return f'<g transform="translate({x} {y}) rotate(-5)"><rect x="{-w / 2}" y="{-h / 2}" width="{w}" height="{h}" fill="#FFD43B" stroke="{C["ink"]}" stroke-width="3.5"/>' + ''.join(f'<path d="M{-w / 2 + 12} {-h / 2 + 17 + i * 14}h{w - 24 - i * 14}" stroke="{BLACK}" stroke-width="3.5" stroke-linecap="round"/>' for i in range(2)) + '</g>'
 
 
-def waves(w, h, base, n=16):
-    out = []
-    for i in range(n):
-        d = ' '.join(f'{"M" if x == 0 else "L"}{x} {base + 46 * math.sin(x / w * 5.4 + i * .11) + 26 * math.sin(x / w * 11 - i * .07) + i * 5:.1f}' for x in range(0, w + 1, 20))
-        out.append(f'<path d="{d}" fill="none" stroke="url(#wave)" stroke-width="1.4" opacity="{.42 - i * .021:.2f}"/>')
-    return ''.join(out)
+def person(x, y, scale=1, runs=False):
+    limbs = 'M0 6 L-28 24 M0 6 L32 -2 M0 44 L-26 74 L-46 66 M0 44 L24 66 L20 96' if runs else 'M0 8 L-22 34 M0 8 L22 34 M0 44 L-16 90 M0 44 L16 90'
+    return f'<g transform="translate({x} {y}) scale({scale})" fill="none" stroke="{C["ink"]}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cy="-32" r="21" fill="{C["paper"]}"/><path d="M0 -11 L0 44 {limbs}"/></g>'
 
 
-def page(w, h, title, body, base):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{e(title)}"><title>{e(title)}</title><defs>'
-            f'<linearGradient id="wave"><stop offset="0" stop-color="{AMBER}"/><stop offset=".45" stop-color="{MINT}"/><stop offset="1" stop-color="{VIOLET}"/></linearGradient>'
-            '<radialGradient id="glow" cx=".85" cy="0" r="1"><stop offset="0" stop-color="#33246b"/><stop offset=".6" stop-color="#0d0b16"/><stop offset="1" stop-color="#0a0911"/></radialGradient>'
-            f'<marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="{SOFT}" stroke-width="1.8"/></marker>'
-            f'<clipPath id="all"><rect width="{w}" height="{h}" rx="26"/></clipPath></defs><g clip-path="url(#all)"><rect width="{w}" height="{h}" fill="url(#glow)"/>{waves(w, h, base)}{body}</g></svg>\n')
+def save(name, w, h, title, body):
+    (OUT / name).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{title}"><title>{title}</title><rect x="2" y="2" width="{w - 4}" height="{h - 4}" fill="{C["paper"]}" stroke="{C["ink"]}" stroke-width="4"/>{body}</svg>')
 
 
-def box(x, y, w, h, tint): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="20" fill="#14111f" fill-opacity=".94"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="20" fill="{tint}" fill-opacity=".09" stroke="{tint}" stroke-opacity=".5" stroke-width="1.5"/>'
+TANGLE = 'M130 330 C200 210 330 250 300 350 C280 440 160 420 220 330 C290 230 450 240 470 330 C480 400 380 410 340 370 C290 320 370 280 430 340 C500 420 420 520 320 540 C220 556 180 470 250 430 C330 390 420 440 370 500 C320 560 200 540 150 460 C100 390 150 330 230 380'
 
 
-def arrow(d): return f'<path d="{d}" fill="none" stroke="{SOFT}" stroke-width="2.4" marker-end="url(#tip)"/>'
+def before(): return line(TANGLE, C['red'], 5) + box(130, 300, CLAUDE, 'Claude') + box(480, 300, CODEX, 'Codex') + box(310, 560, GEMINI, 'Gemini') + person(305, 408, 1, True)
+def after(): return person(700, 400) + text(700, 530, 'you', 27, None, 650, 'middle') + line('M738 404 H792 M968 380 L1010 338 M968 428 L1010 470') + box(884, 404, CLAUDE, 'Claude') + box(1092, 318, CODEX, 'Codex') + box(1092, 490, GEMINI, 'Gemini')
 
 
-STEPS = [('1', 'You ask one AI', ['"Ask Codex too"'], ['In Claude Code, Codex', 'or Gemini'], AMBER),
-         ('2', 'Peerless packs it small', [], ['Only the code that matters,', 'so it takes fewer tokens'], MINT),
-         ('3', 'The other AIs answer', None, ['Each one answers alone first'], VIOLET),
-         ('4', 'They check each other', [], ['When they disagree, each one', 'looks at the other\'s points'], VIOLET),
-         ('5', 'You get one answer', [], ['What they found,', 'and what is still open'], MINT)]
+def cover(end):
+    name = 'Stop being the messenger. Now: you run back and forth between Claude, Codex and Gemini. With Peerless: you ask Claude, and Claude asks Codex and Gemini.'
+    body = text(56, 116, 'Stop being the messenger.', 90, None, 800, tight=-3.5) + text(58, 168, 'Ask one AI. It asks the others and brings you the answer.', 30, C['soft'])
+    save(f'cover{end}.svg', 1200, 640, name, body + line('M600 214 V612', width=3, dash='2 12') + before() + after() + text(56, 612, 'Now', 30, C['red'], 750) + text(640, 612, 'With Peerless', 30, None, 750))
+    body = text(36, 92, 'Stop being', 72, None, 800, tight=-3.5) + text(36, 168, 'the messenger.', 72, None, 800, tight=-3.5) + text(38, 230, 'Ask one AI. It asks the others', 29, C['soft']) + text(38, 268, 'and brings you the answer.', 29, C['soft'])
+    body += text(38, 330, 'Now', 30, C['red'], 750) + f'<g transform="translate(-26 96)">{before()}</g>' + line('M38 744 H522', width=3, dash='2 12') + text(38, 800, 'With Peerless', 30, None, 750) + f'<g transform="translate(-626 516)">{after()}</g>'.replace('translate(-626 516)', 'translate(-578 540) scale(.93)')
+    save(f'cover-phone{end}.svg', 560, 1070, name, body)
 
 
-def step(x, y, w, h, s):
-    n, title, code, lines, tint = s; out = [box(x, y, w, h, tint), f'<circle cx="{x + 38}" cy="{y + 42}" r="17" fill="{tint}"/>', text(x + 38, y + 49, n, 19, '#0d0b16', 700, anchor='middle'), text(x + 66, y + 50, title, 22, INK, 650)]
-    top = y + 92
-    if code: out.append(text(x + 24, top, code[0], 20, tint, 500, MONO)); top += 34
-    elif code is None:
-        for i, (name, c) in enumerate((('Claude Code', AMBER), ('Codex', MINT), ('Gemini', VIOLET))):
-            left = x + 22 + (0, 130, 212)[i]; wide = (122, 74, 82)[i]
-            out.append(f'<rect x="{left}" y="{top - 24}" width="{wide}" height="36" rx="18" fill="{c}" fill-opacity=".16" stroke="{c}" stroke-opacity=".7"/>' + text(left + wide / 2, top + 1, name, 18, INK, 550, anchor='middle'))
-        top += 48
-    return ''.join(out + [text(x + 24, top + i * 27, l, 20, SOFT) for i, l in enumerate(lines)])
+STEPS = [('You ask', 'in the AI you use'), ('A small note is sent', 'the changed lines, not whole files'), ('Each answers alone', 'so nobody copies'), ('They disagree?', 'each checks the other\'s points'), ('You get one answer', 'and what is still open')]
 
 
-def end(x, y, w, h):
-    half = (h - 16) / 2
-    bug = box(x, y, w, half, AMBER) + text(x + 24, y + half / 2 + 7, '↻  Fix it and ask again', 21, AMBER, 650)
-    return bug + box(x, y + half + 16, w, half, MINT) + text(x + 24, y + half * 1.5 + 23, '→  Hand over to another AI', 21, MINT, 650)
+def picture(i, x, y):
+    if i == 0: return person(x - 34, y, .82) + f'<path d="M{x + 2} {y - 52}h64v40h-44l-12 14v-14h-8z" fill="{C["paper"]}" stroke="{C["ink"]}" stroke-width="3.5" stroke-linejoin="round"/>' + text(x + 34, y - 23, '?', 27, None, 800, 'middle')
+    if i == 1: return note(x, y + 6, 92, 70)
+    if i == 2: return box(x, y - 26, CODEX, 'Codex', 118, 50, 21) + box(x, y + 40, GEMINI, 'Gemini', 118, 50, 21)
+    if i == 3: return box(x, y - 26, CODEX, 'Codex', 118, 50, 21) + box(x, y + 40, GEMINI, 'Gemini', 118, 50, 21) + line(f'M{x + 66} {y - 26} q26 32 0 64 m0 0 l3 -13 m-3 13 l13 -5 M{x - 66} {y + 40} q-26 -32 0 -64 m0 0 l-3 13 m3 -13 l-13 5', C['red'], 4)
+    return person(x - 34, y, .82) + note(x + 36, y - 2, 70, 54)
 
 
-def flow():
-    name = 'How Peerless works: you ask one AI. Peerless sends only the code that matters to the others. Each answers alone first. When they disagree, they check each other. You get one answer, then fix it and ask again, or hand the work to another AI.'
-    W, H, y1, y2 = 340, 186, 112, 362; x = [48, 430, 812]
-    body = text(48, 68, 'How it works', 34, INK, 680) + ''.join(step(x[i], y1, W, H, STEPS[i]) for i in range(3)) + step(x[2], y2, W, H, STEPS[3]) + step(x[1], y2, W, H, STEPS[4]) + end(x[0], y2, W, H)
-    body += arrow(f'M{x[0] + W + 6} {y1 + 93} H{x[1] - 8}') + arrow(f'M{x[1] + W + 6} {y1 + 93} H{x[2] - 8}') + arrow(f'M{x[2] + 170} {y1 + H + 6} V{y2 - 8}') + arrow(f'M{x[2] - 6} {y2 + 93} H{x[1] + W + 8}') + arrow(f'M{x[1] - 6} {y2 + 93} H{x[0] + W + 8}') + arrow(f'M{x[0] + 170} {y2 - 6} V{y1 + H + 8}')
-    (OUT / 'flow.svg').write_text(page(1200, 596, name, body, 470))
-    P, w, gap = 40, 480, 34; y = 104; body = text(P, 62, 'How it works', 34, INK, 680)
-    for i, s in enumerate(STEPS): body += step(P, y, w, 176, s) + arrow(f'M280 {y + 182} V{y + 176 + gap - 6}'); y += 176 + gap
-    body += end(P, y, w, 150)
-    (OUT / 'flow-phone.svg').write_text(page(560, y + 190, name, body, y - 60))
+def flow(end):
+    name = 'What happens when you ask. ' + ' '.join(f'{i + 1}. {a}: {b}.' for i, (a, b) in enumerate(STEPS)).replace('?:', ':'); body = ''
+    for i, (a, b) in enumerate(STEPS):
+        x = 128 + i * 236; words = b.split(); half = (len(words) + 1) // 2
+        body += picture(i, x, 112) + text(x, 240, a, 22, None, 750, 'middle') + text(x, 270, ' '.join(words[:half]), 20, C['soft'], anchor='middle') + text(x, 296, ' '.join(words[half:]), 20, C['soft'], anchor='middle')
+        if i < 4: body += line(f'M{x + 100} 112 h32 m0 0 l-10 -9 m10 9 l-10 9', width=4)
+    save(f'flow{end}.svg', 1200, 330, name, body); body = ''
+    for i, (a, b) in enumerate(STEPS):
+        y = 96 + i * 176; body += picture(i, 112, y) + text(224, y + 2, a, 29, None, 750) + text(224, y + 38, b, 21, C['soft'])
+        if i < 4: body += line(f'M112 {y + 88} v18 m0 0 l-8 -8 m8 8 l8 -8', width=4)
+    save(f'flow-phone{end}.svg', 560, 930, name, body)
 
 
-def tokens():
-    rows = re.findall(r'^\| (.+?) \| ([\d,]+) \| ([\d,]+) \|$', (ROOT / 'docs/capabilities.md').read_text(), re.M); rows = [(n, int(a.replace(',', '')), int(b.replace(',', ''))) for n, a, b in rows][:3]; big = max(a for _, a, _ in rows); best = max(round(100 - 100 * b / a) for _, a, b in rows)
-    name = f'Tokens for each reviewer, estimated: up to {best} % fewer than the whole changed files. ' + ' '.join(f'{n}: {a:,} for the whole files, {b:,} with Peerless.' for n, a, b in rows)
-    for file, W, P, size in (('tokens.svg', 1200, 48, 21), ('tokens-phone.svg', 560, 40, 20)):
-        body = text(P, 74, f'Up to {best}% fewer tokens', 38 if W > 900 else 36, INK, 700) + text(P, 110, 'What each reviewer gets, compared with the whole changed files' if W > 900 else 'Per reviewer, against the whole files', 21, SOFT); y = 162; full = W - 2 * P - (190 if W > 900 else 96)
+def tokens(end):
+    rows = [(n, int(a.replace(',', '')), int(b.replace(',', ''))) for n, a, b in re.findall(r'^\| (.+?) \| ([\d,]+) \| ([\d,]+) \|$', (ROOT / 'docs/capabilities.md').read_text(), re.M)]; rows = rows[:3] + rows[-1:]
+    name = 'Estimated tokens each AI gets. ' + ' '.join(f'{n}: {a:,} for the whole files, {b:,} with Peerless.' for n, a, b in rows)
+    for phone, W, P in (('', 1200, 56), ('-phone', 560, 36)):
+        body = text(P, 74, 'Big files: less to read.' if W > 900 else 'Big files: less.', 46, None, 800, tight=-1.5) + text(P, 126, 'Small files: more.', 46, C['red'], 800, tight=-1.5); y = 186; full = W - 2 * P - 110
         for n, a, b in rows:
-            body += text(P, y, n[0].upper() + n[1:], size + 1, INK, 600) + text(W - P, y, f'{round(100 - 100 * b / a)}% less', size + 1, MINT, 700, anchor='end')
-            for k, (v, c, o) in enumerate(((a, '#8a83a6', .55), (b, 'url(#wave)', 1))):
-                wide = max(8, full * v / big); body += f'<rect x="{P}" y="{y + 16 + k * 32}" width="{wide:.0f}" height="22" rx="7" fill="{c}" fill-opacity="{o}"/>' + text(P + wide + 12, y + 34 + k * 32, f'{v:,}' + ((' whole files', ' Peerless')[k] if W > 900 else ''), size - 2, (SOFT, INK)[k], (400, 650)[k])
-            y += 122
-        notes = ['Estimates, measured on changes in this repository. For small files Peerless can send more.'] if W > 900 else ['Grey: whole files. Color: Peerless.', 'Estimates from this repository.', 'Small files can take more.']
-        for i, l in enumerate(notes): body += text(P, y + i * 26, l, 19, SOFT)
-        (OUT / file).write_text(page(W, y + len(notes) * 26 + 14, name, body, y + 70))
+            body += text(P, y, n[0].upper() + n[1:], 24, None, 650) + text(W - P, y, f'{round(100 - 100 * b / a)}% less' if b < a else 'costs more', 24, None if b < a else C['red'], 750, 'end')
+            for k, (v, c) in enumerate(((a, C['grey']), (b, '#FFD43B'))): wide = max(5, full * v / rows[0][1]); body += f'<rect x="{P}" y="{y + 16 + k * 32}" width="{wide:.0f}" height="24" fill="{c}" stroke="{C["ink"]}" stroke-width="2.5"/>' + text(P + wide + 12, y + 35 + k * 32, f'{v:,}', 21, None, 600 if k else 400)
+            y += 118
+        body += f'<rect x="{P}" y="{y - 16}" width="22" height="22" fill="{C["grey"]}" stroke="{C["ink"]}" stroke-width="2.5"/>' + text(P + 32, y + 2, 'whole files', 21) + f'<rect x="{P + 160}" y="{y - 16}" width="22" height="22" fill="#FFD43B" stroke="{C["ink"]}" stroke-width="2.5"/>' + text(P + 192, y + 2, 'with Peerless', 21) + text(*((W - P, y + 2) if W > 900 else (P, y + 36)), 'Estimated tokens for each AI', 21, C['soft'], anchor='end' if W > 900 else 'start')
+        save(f'tokens{phone}{end}.svg', W, y + (32 if W > 900 else 62), name, body)
 
 
-MOVE = '<style>.drift{animation:d 14s ease-in-out infinite alternate}.beat{animation:b 3.2s ease-in-out infinite}@keyframes d{to{transform:translateX(-60px)}}@keyframes b{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.drift,.beat{animation:none}}</style>'
-
-
-CHAT = [('You', INK, 'Claude, ask Codex and Gemini to check this.'), ('Codex', MINT, 'Expired links still work. That is a bug.'), ('Gemini', VIOLET, 'I found the same bug. It is in line 5.'), ('Claude', AMBER, 'Fixed. Codex, is it gone now?'), ('Codex', MINT, 'Yes, it is gone.')]
-
-
-def chat(x, y, w, gap, size):
-    out = ''
-    for i, (who, c, line) in enumerate(CHAT):
-        top = y + i * gap; wide = len(line) * size * .485 + 44; left = x + w - wide if who == 'You' else x + 62
-        if who != 'You': out += f'<circle cx="{x + 22}" cy="{top + 25}" r="22" fill="{c}"/>' + text(x + 22, top + 33, who[0] if who != 'Claude' else 'Cl', 22 if who != 'Claude' else 19, '#0d0b16', 750, anchor='middle') if who != 'Codex' else f'<circle cx="{x + 22}" cy="{top + 25}" r="22" fill="{c}"/>' + text(x + 22, top + 32, 'Cx', 19, '#0d0b16', 750, anchor='middle')
-        out += text(left + 4 if who != 'You' else x + w - 4, top - 6, who, size * .78, c, 650, anchor='start' if who != 'You' else 'end')
-        out += f'<rect x="{left}" y="{top + 4}" width="{wide:.0f}" height="{size * 2}" rx="{size}" fill="{"#3a3170" if who == "You" else "#1b1728"}" stroke="{c}" stroke-opacity=".5"/>' + text(left + 22, top + 4 + size * 1.33, line, size, INK, 450)
-    return out
-
-
-def hero():
-    name = 'Your AIs can finally talk. And use fewer tokens. An example conversation: you ask Claude to have Codex and Gemini check something, both find the same problem, Claude fixes it, and Codex confirms. One change in a large file takes 2,832 tokens instead of 24,119.'
-    blur = '<defs><filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="26"/></filter></defs>' + MOVE
-    drift = lambda w, h, base: f'<g class="drift">{waves(w + 120, h, base, 26)}</g>'
-    glow = lambda x, y, w, h, c: f'<rect class="beat" x="{x - 8}" y="{y - 8}" width="{w + 16}" height="{h + 16}" rx="32" fill="{c}" opacity=".6" filter="url(#blur)"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="24" fill="#0e0c17" stroke="{c}" stroke-width="1.6"/>'
-    a, b = [int(v.replace(',', '')) for v in re.search(r'^\| one line in a large file \| ([\d,]+) \| ([\d,]+) \|$', (ROOT / 'docs/capabilities.md').read_text(), re.M | re.I).groups()]
-
-    def meter(x, y, w):
-        full = w - 60; return text(x + 30, y + 50, 'What each AI has to read', 21, SOFT, 500) + text(x + 30, y + 104, 'Whole files', 21, INK) + f'<rect x="{x + 30}" y="{y + 118}" width="{full}" height="26" rx="8" fill="#8a83a6" fill-opacity=".55"/>' + text(x + w - 30, y + 104, f'{a:,}', 21, SOFT, 600, anchor='end') + text(x + 30, y + 190, 'With Peerless', 21, INK, 650) + f'<rect x="{x + 30}" y="{y + 204}" width="{full * b / a:.0f}" height="26" rx="8" fill="url(#wave)"/>' + text(x + w - 30, y + 190, f'{b:,}', 21, INK, 700, anchor='end') + text(x + 30, y + 322, f'{round(100 - 100 * b / a)}%', 84, MINT, 780) + text(x + 226, y + 292, 'fewer', 26, MINT, 650) + text(x + 226, y + 322, 'tokens', 26, MINT, 650) + text(x + 30, y + 366, 'Best measured case: a small', 18, SOFT) + text(x + 30, y + 390, 'change in a large file', 18, SOFT)
-    body = blur + drift(1200, 780, 600) + text(600, 108, 'Your AIs can finally talk.', 76, INK, 760, anchor='middle') + text(600, 194, 'And use fewer tokens.', 76, MINT, 760, anchor='middle')
-    body += text(600, 248, 'Peerless lets Claude Code, Codex and Gemini ask, check and help each other.', 25, INK, 450, anchor='middle')
-    body += glow(56, 296, 690, 424, VIOLET) + chat(86, 338, 630, 78, 23) + glow(776, 296, 368, 424, MINT) + meter(776, 296, 368) + text(600, 764, 'Example conversation. Free and open source, for Mac.', 19, SOFT, anchor='middle')
-    (OUT / 'cover.svg').write_text(page(1200, 790, name, body, 2000)); (ROOT / 'dist').mkdir(exist_ok=True); (ROOT / 'dist/social.svg').write_text(page(1280, 640, name, f'<g transform="translate(156 6) scale(.807)">{body}</g>', 2000))      # the link preview: sips turns it into docs/media/social.png
-    body = blur + drift(560, 1180, 1000)
-    for i, (l, c) in enumerate((('Your AIs can', INK), ('finally talk.', INK), ('And use', MINT), ('fewer tokens.', MINT))): body += text(280, 92 + i * 76, l, 72, c, 760, anchor='middle')
-    for i, l in enumerate(('Claude Code, Codex and Gemini', 'ask, check and help each other.')): body += text(280, 384 + i * 36, l, 26, INK, 450, anchor='middle')
-    body += glow(24, 464, 512, 420, VIOLET) + chat(42, 506, 476, 78, 19.5) + glow(24, 926, 512, 414, MINT) + meter(24, 926, 512) + text(280, 1382, 'Example conversation', 20, SOFT, anchor='middle')
-    (OUT / 'cover-phone.svg').write_text(page(560, 1406, name, body, 2000))
-
-
-CARDS = [('Talk', VIOLET, ['Ask another AI without leaving yours', 'Ask two at once', 'Each one answers alone first', 'They check each other\'s points', 'Still no agreement? A test decides']),
-         ('Save tokens', MINT, ['Only the code that matters is sent', 'See the size before you send', 'Second rounds only ask what is open', 'It says when asking again is pointless', 'See how much you sent and saved']),
-         ('Work as a team', AMBER, ['Hand the work from Claude to Codex', 'It knows the next step already', 'One AI builds, another inspects', 'Plan first, build after your yes', 'Compare two solutions']),
-         ('Stay in control', RED, ['Watch the conversation live', 'Replay it later', 'Run your tests, 0 tokens', 'Undo what an AI built', 'Your files stay on your Mac until you ask'])]
-
-
-def features():
-    name = 'Everything Peerless can do. ' + ' '.join(f'{t}: {", ".join(r)}.' for t, _, r in CARDS)
-    for file, cols, W, P in (('features.svg', 2, 1200, 48), ('features-phone.svg', 1, 560, 40)):
-        gap = 28; w = (W - 2 * P - gap * (cols - 1)) / cols; h = 292; body = text(P, 74, 'One tool. Your whole AI team.' if cols == 2 else 'Your whole AI team.', 42, INK, 730)
-        for i, (t, c, rows) in enumerate(CARDS):
-            x = P + (i % cols) * (w + gap); y = 116 + (i // cols) * (h + gap)
-            body += box(x, y, w, h, c) + text(x + 30, y + 58, t, 32, c, 720) + ''.join(f'<path d="M{x + 32} {y + 97 + k * 39}l5 6 10 -12" fill="none" stroke="{c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' + text(x + 62, y + 104 + k * 39, r, 22, INK, 450) for k, r in enumerate(rows))
-        H = 116 + (len(CARDS) // cols) * (h + gap) + 20; (OUT / file).write_text(page(W, H, name, body, H - 90))
-
-
-if __name__ == '__main__': hero(); features(); flow(); tokens()
+if __name__ == '__main__':
+    for end, colors in THEMES.items(): C.update(colors); cover(end); flow(end); tokens(end)

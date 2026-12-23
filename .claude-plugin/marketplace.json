@@ -2,5 +2,5 @@
   "name": "peerless",
   "owner": { "name": "The Peerless authors" },
   "description": "Peerless for Claude Code. The plugin adds a skill. The program itself is installed separately.",
-  "plugins": [ { "name": "peerless", "source": "./", "description": "Let Claude Code, Codex and Gemini ask, check and help each other" } ]
+  "plugins": [ { "name": "peerless", "source": "./", "description": "Ask one AI. It asks the others and brings you the answer" } ]
 }

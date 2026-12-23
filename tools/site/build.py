@@ -55,7 +55,7 @@ def build(target, base='', saved=''):
     text = (HERE / 'page.html').read_text()
     for k, v in values.items(): text = text.replace('{{' + k + '}}', v)
     if '{{' in text: sys.exit('a value is missing: ' + re.search(r'{{.*?}}', text)[0])
-    (target / 'index.html').write_text(text); [shutil.copy2(HERE / n, target / n) for n in OWN]; [shutil.copy2(ROOT / 'docs/media' / n, target / n) for n in ('social.png', 'tokens.svg', 'tokens-phone.svg')]; (target / '.nojekyll').write_text(''); (target / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {HOME}sitemap.xml\n'); (target / 'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{HOME}</loc></url></urlset>\n'); final.mkdir(exist_ok=True); [shutil.rmtree(x) if x.is_dir() else x.unlink() for x in final.iterdir()]; [x.rename(final / x.name) for x in target.iterdir()]; target.rmdir(); return final
+    (target / 'index.html').write_text(text); [shutil.copy2(HERE / n, target / n) for n in OWN]; [shutil.copy2(ROOT / 'docs/media' / n, target / n) for n in ('social.png', 'tokens-dark.svg', 'tokens-phone-dark.svg')]; (target / '.nojekyll').write_text(''); (target / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {HOME}sitemap.xml\n'); (target / 'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{HOME}</loc></url></urlset>\n'); final.mkdir(exist_ok=True); [shutil.rmtree(x) if x.is_dir() else x.unlink() for x in final.iterdir()]; [x.rename(final / x.name) for x in target.iterdir()]; target.rmdir(); return final
 
 
 if __name__ == '__main__':
