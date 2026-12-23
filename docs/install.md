@@ -34,13 +34,13 @@ Use the file from the release page. Peerless is not on the Python package index.
 
 ## What the installer changes
 
-It copies the program to `~/.peerless`, adds the short command `~/.local/bin/peerless` if nothing is there, and connects each assistant it finds: the connection, a short instruction block or skill, session start and stop hooks, and permission for its review tools to run without asking each time. It lists every settings file it changed outside `~/.peerless`. Entries of other tools stay as they are.
+It copies the program to `~/.peerless`, adds the short command `~/.local/bin/peerless` if nothing is there, and connects each assistant it finds: the connection, a short instruction block or skill, session start and stop hooks, and permission for its review tools to run without asking each time. For a conversation your assistant may still ask you first. It lists every settings file it changed outside `~/.peerless`. Entries of other tools stay as they are.
 
 | Assistant | After installing | First thing to say |
 | --- | --- | --- |
-| Claude Code | restart it, then `/mcp` shows `peerless` | "Review only what I staged." |
-| Codex | restart it. Approve the Peerless tools when asked | "Review only what I staged." |
-| Antigravity | restart it | "Review only what I staged." |
+| Claude Code | restart it, then `/mcp` shows `peerless` | "Ask Codex and Gemini if this is right." |
+| Codex | restart it. Approve the Peerless tools when asked | "Ask Claude and Gemini if this is right." |
+| Antigravity | restart it | "Ask Claude and Codex if this is right." |
 
 Antigravity is Google's app for Gemini. Its command line program is called `agy`, the others are `codex` and `claude`. These programs must be signed in themselves, with a subscription: `claude`, then `/login`; `codex login`; `agy`. A signed-in desktop app is not enough, and API keys are not used, so that a review never costs extra without you knowing. `peerless setup` shows what is installed and the next step for each one that is not. `peerless setup --probe codex` asks that program whether it is signed in, which may contact its provider. It makes no model call.
 
