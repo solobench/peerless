@@ -1,8 +1,8 @@
 #!/bin/sh
 # Get Peerless for a Mac.
 #
-#   curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh -s demo
-#   curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh -s demo
+#   curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh
 #
 #   demo         plays the offline demo from a temporary folder and leaves nothing behind
 #   (nothing)    installs the program for you and connects the assistants found on this Mac
@@ -12,11 +12,11 @@
 # No administrator rights. A script that arrives cut off runs nothing.
 set -eu
 
-VERSION=6.0.2
+VERSION=6.0.3
 # The sums of the two files, written here after they were built. A changed release page alone is then not enough.
 SUM_arm64=fe60b9c751e2c02330361b7ae6e10006c0248f9dfc7e0afc5047649418bf8ca1
 SUM_x86_64=12ce9c3251c1603f109aeb0bbe866547cdb8c0bdb902fc2ac231560dfce72e70
-FROM="${PEERLESS_FROM:-https://github.com/hcheckpoint007-coder/peerless/releases/download/v$VERSION}"          # another address is for tests
+FROM="${PEERLESS_FROM:-https://github.com/solobench/peerless/releases/download/v$VERSION}"          # another address is for tests
 
 stop() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -25,7 +25,7 @@ main() {
   want="${1:-install}"
   [ "$(id -u)" != 0 ] || stop "Run this without sudo. Peerless installs only for you and needs no administrator."
   case "$want" in demo|install|no-hosts) ;; *) stop "Use demo, no-hosts, or nothing." ;; esac
-  [ "$(uname -s)" = Darwin ] || stop "This download is for Mac. For other systems see https://github.com/hcheckpoint007-coder/peerless/blob/main/docs/install.md"
+  [ "$(uname -s)" = Darwin ] || stop "This download is for Mac. For other systems see https://github.com/solobench/peerless/blob/main/docs/install.md"
   major="$(sw_vers -productVersion | cut -d. -f1)"; [ "$major" -ge 15 ] || stop "Peerless needs macOS 15 or later. This Mac has $(sw_vers -productVersion)."
   arch="$(uname -m)"
   # A Terminal under Rosetta says x86_64 on Apple silicon

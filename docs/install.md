@@ -3,7 +3,7 @@
 ## One line
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh
 ```
 
 | End the line with | What happens |
@@ -18,16 +18,16 @@ curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/
 
 | Computer | File | Tested |
 | --- | --- | --- |
-| Mac, Apple silicon | `peerless-6.0.2-macos-arm64.tar.gz` | installed and tested offline. 6.0.0 was used with real reviews |
-| Mac, Intel | `peerless-6.0.2-macos-x86_64.tar.gz` | installed and tested offline under Intel emulation. 6.0.0 was also used offline on an Intel Mac. Real reviews were not tried there |
-| Python 3.11 or later | `peerless_mcp-6.0.2-py3-none-any.whl` | for people who manage their own Python |
+| Mac, Apple silicon | `peerless-6.0.3-macos-arm64.tar.gz` | installed and tested offline. 6.0.0 was used with real reviews |
+| Mac, Intel | `peerless-6.0.3-macos-x86_64.tar.gz` | installed and tested offline under Intel emulation. 6.0.0 was also used offline on an Intel Mac. Real reviews were not tried there |
+| Python 3.11 or later | `peerless_mcp-6.0.3-py3-none-any.whl` | for people who manage their own Python |
 
 The first two include Python. You also need Git, which comes with Apple's command line tools (`xcode-select --install`). The one line above picks the right one. If you download a file yourself, use `curl`. macOS marks files that come through a browser and blocks programs without an Apple signature, and Peerless has none. The start scripts recognise such a copy and tell you, before anything runs.
 
 With your own Python and [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv tool install ./peerless_mcp-6.0.2-py3-none-any.whl
+uv tool install ./peerless_mcp-6.0.3-py3-none-any.whl
 ```
 
 Use the file from the release page. Peerless is not on the Python package index. The package called `peerless` there is a different project.

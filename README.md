@@ -8,7 +8,7 @@
 **Run your tests on exactly what Git will commit. Then let Claude Code, Codex or Gemini review that same version.** Free, for Mac. Tests never leave your computer.
 
 <p>
-<a href="https://github.com/hcheckpoint007-coder/peerless/releases/latest"><img src="https://img.shields.io/github/v/release/hcheckpoint007-coder/peerless?label=release&color=2f6b52" alt="Latest release"></a>
+<a href="https://github.com/solobench/peerless/releases/latest"><img src="https://img.shields.io/github/v/release/solobench/peerless?label=release&color=2f6b52" alt="Latest release"></a>
 <a href="docs/install.md"><img src="https://img.shields.io/badge/macOS-15%2B-2f6b52" alt="macOS 15 or later"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f6b52" alt="MIT license"></a>
 <a href="docs/privacy.md"><img src="https://img.shields.io/badge/telemetry-none-2f6b52" alt="No telemetry"></a>
@@ -26,10 +26,10 @@ You or your assistant fixed the bug. The test is green. But nobody ran `git add`
 ## Try it without installing
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh -s demo
+curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh -s demo
 ```
 
-This downloads Peerless (22 MB), compares the file with its published checksum, plays a scripted example and cleans up. No account, nothing sent, nothing left behind. Or [click around in your browser](https://hcheckpoint007-coder.github.io/peerless/).
+This downloads Peerless (22 MB), compares the file with its published checksum, plays a scripted example and cleans up. No account, nothing sent, nothing left behind. Or [click around in your browser](https://solobench.github.io/peerless/).
 
 ## What you get
 
@@ -64,7 +64,7 @@ Staged and working files differ: invites/expiry.py. This is about what is staged
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh
 ```
 
 **This also connects the assistants it finds.** For each one it adds the connection, a short instruction, session hooks, and permission for its review tools to run, and it lists the settings files it changed. **Only want the tests?** End the line with `sh -s no-hosts`, and your assistants stay as they are.
@@ -118,7 +118,7 @@ peerless check
 | Continue in another assistant | [`peerless handoff`](docs/guide.md#continue-in-another-assistant) and `peerless resume` |
 | Watch it happen | [`peerless live`](docs/guide.md#watch-and-replay) opens this page on your Mac |
 
-<a href="https://hcheckpoint007-coder.github.io/peerless/"><img src="docs/media/page.png" width="100%" alt="The Peerless page in the browser. Scripted example with simulated reviewers."></a>
+<a href="https://solobench.github.io/peerless/"><img src="docs/media/page.png" width="100%" alt="The Peerless page in the browser. Scripted example with simulated reviewers."></a>
 <p align="center"><sub>Not a real run: a scripted example with simulated reviewers.</sub></p>
 
 ## Good to know

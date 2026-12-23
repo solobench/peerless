@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.0.3
+
+**Peerless has a new address:** https://github.com/solobench/peerless. The program works as in 6.0.2. Only the addresses in it are new.
+
+- If you installed an earlier version, run the install line from the new address once. Your settings and records stay.
+- The older downloads are not offered at the new address. The history of the code is complete there.
+
 ## 6.0.2
 
 **If you used 6.0.0 or 6.0.1, please read this.** It could say "Reviewed and checked" when that was not true. Results of those versions no longer count, so your next `peerless check` asks for a new review.

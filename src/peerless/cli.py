@@ -259,7 +259,7 @@ def main():
             out[provider]=value
         return routing.overrides(out)
     if cmd=='update':
-        print(f'You have Peerless {__version__}. Releases: https://github.com/hcheckpoint007-coder/peerless/releases\nTo get the newest one, run the install line again. Your settings and records stay, and `peerless rollback` goes back:\n\n  curl -fsSL https://raw.githubusercontent.com/hcheckpoint007-coder/peerless/main/get.sh | sh\n\nNothing was contacted or changed.');return
+        print(f'You have Peerless {__version__}. Releases: https://github.com/solobench/peerless/releases\nTo get the newest one, run the install line again. Your settings and records stay, and `peerless rollback` goes back:\n\n  curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh\n\nNothing was contacted or changed.');return
     if cmd in ['install','uninstall','rollback','upgrade']:
         from . import install
         if cmd=='upgrade' and args.version!=__version__:

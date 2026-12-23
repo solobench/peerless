@@ -1,6 +1,6 @@
 """Builds the local product page into dist/site from the packaged viewer, a real run of the offline example and the files in dist.
 
-    python3 tools/site/build.py [--serve] [--published https://github.com/OWNER/peerless/releases/download/v6.0.2]
+    python3 tools/site/build.py [--serve] [--published https://github.com/OWNER/peerless/releases/download/v6.0.3]
 
 Nothing is uploaded. Without --published no download is offered, because there is none yet."""
 import argparse, hashlib, html, os, re, shutil, subprocess, sys, tempfile
@@ -8,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; WEB = ROOT / 'src/peerless/web'
 OWN = ('site.css', 'story.css', 'story.js', 'waves.js', 'mark.svg')
-REPO = 'https://github.com/hcheckpoint007-coder/peerless'; HOME = 'https://hcheckpoint007-coder.github.io/peerless/'
+REPO = 'https://github.com/solobench/peerless'; HOME = 'https://solobench.github.io/peerless/'
 KIND = {'macos-arm64': ('Mac with Apple silicon', 1), 'macos-x86_64': ('Mac with Intel', 2), 'py3-none-any.whl': ('Python 3.11 or later', 3)}
 
 
