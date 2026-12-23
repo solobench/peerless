@@ -1,18 +1,30 @@
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/media/banner-phone.png">
-  <img src="docs/media/banner.png" width="100%" alt="Your AI says it works. Check what Git will commit.">
+  <source media="(max-width: 600px)" srcset="docs/media/cover-phone.svg">
+  <img src="docs/media/cover.svg" width="100%" alt="Green on your screen. Broken in your commit. The same test passes on the file you see and fails on the file Git will commit. Peerless catches it.">
 </picture>
 
-# Peerless
+<h1 align="center">Peerless</h1>
 
-**Run your tests on exactly what Git will commit. Then let Claude Code, Codex or Gemini review that same version.** Free, for Mac. Tests never leave your computer.
+<p align="center"><b>Claude Code, Codex and Gemini check each other's work before you commit.</b></p>
 
-<p>
-<a href="https://github.com/solobench/peerless/releases/latest"><img src="https://img.shields.io/github/v/release/solobench/peerless?label=release&color=2f6b52" alt="Latest release"></a>
+<p align="center">
+<a href="https://github.com/solobench/peerless/releases/latest"><img src="https://img.shields.io/github/v/release/solobench/peerless?label=release&color=2f6b52&cacheSeconds=600" alt="Latest release"></a>
 <a href="docs/install.md"><img src="https://img.shields.io/badge/macOS-15%2B-2f6b52" alt="macOS 15 or later"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f6b52" alt="MIT license"></a>
 <a href="docs/privacy.md"><img src="https://img.shields.io/badge/telemetry-none-2f6b52" alt="No telemetry"></a>
 </p>
+
+**Try it now.** One minute, no account, nothing installed:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh -s demo
+```
+
+<p align="center"><a href="#install"><b>Install</b></a> · <a href="https://solobench.github.io/peerless/">Try it in the browser</a> · <a href="#save-your-credits">Save credits</a> · <a href="#everything-it-can-do">Features</a> · <a href="#what-leaves-your-mac">Privacy</a></p>
+
+## See it catch one
+
+The test is green, but nobody ran `git add` again. `peerless test` shows it, as long as a test covers the bug.
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/real-test-phone.gif">
@@ -21,33 +33,98 @@
 
 <p align="center"><sub>A real run without any AI. Waiting shortened, long output trimmed. <a href="docs/real-test.md">See all of it, or try it yourself</a>.</sub></p>
 
-You or your assistant fixed the bug. The test is green. But nobody ran `git add` again, so the commit still gets the broken line. **`peerless test` shows that before you commit**, when a test covers it.
+## How it works
 
-## Try it without installing
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/media/flow-phone.svg">
+  <img src="docs/media/flow.svg" width="100%" alt="You stage a change. Your tests run on exactly that version. The relevant part goes to a fresh AI of your choice. You get one clear answer. If there is a bug, you fix it and go again.">
+</picture>
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh -s demo
-```
+Change the staged code after a review, and the old approval no longer counts. If something could not be sent, or nobody gave an opinion, Peerless does not call it reviewed.
 
-This downloads Peerless (22 MB), compares the file with its published checksum, plays a scripted example and cleans up. No account, nothing sent, nothing left behind. Or [click around in your browser](https://solobench.github.io/peerless/).
+## Save your credits
 
-## What you get
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/media/tokens-phone.svg">
+  <img src="docs/media/tokens.svg" width="100%" alt="Estimated tokens for each reviewer. One line in a large file: 24,119 for whole files, 2,832 with Peerless. Three lines in each of three files: 12,550 and 5,152. 40 lines in one file: 9,134 and 4,662.">
+</picture>
 
-| | | Needs an AI? |
+- **Running tests, reading the status and watching the live page cost 0 tokens.**
+- **Reviewers get the changed lines and the code that uses them,** not whole files.
+- **You see the size and the model before you spend anything.** In Terminal, Peerless asks first.
+- **It tells you when another round would only repeat the last one.**
+
+The savings are biggest for small edits in large files. **For small files Peerless can send more than the files themselves,** and then it tells you. The numbers are estimates of what is sent, answers not included. [All measurements](docs/capabilities.md#how-much-is-sent)
+
+<details>
+<summary><b>More ways it saves</b></summary>
+
+- **An everyday model by default.** The strongest one is picked when your request reads as high-impact. You can always choose yourself.
+- **Shorter second rounds.** `peerless recheck` asks about the earlier problems only.
+- **One test instead of more opinions.** `peerless settle` ends a disagreement with a test on your Mac.
+- **Your own numbers.** `peerless savings` shows what was sent and what whole files would have been.
+
+</details>
+
+## Everything it can do
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/media/features-phone.svg">
+  <img src="docs/media/features.svg" width="100%" alt="Check: test exactly what is staged, one clear status, stop a bad commit, proof for each requirement, a receipt without your code. Review: one AI or several independently, check fixes, double-check a claim, settle a disagreement with a test, ask anything. Build: another AI builds in a private copy, someone else inspects it, plans, comparing solutions and pictures. Work together: switch assistants, watch live, replay.">
+</picture>
+
+<details>
+<summary><b>The features with their commands</b></summary>
+
+**Check**
+
+| Feature | What you get | Command |
 | --- | --- | --- |
-| **`peerless test`** | Runs your tests on a private copy of what you staged, without network | No |
-| **`peerless review`** | Asks another assistant to look for bugs. If only one is installed, a fresh session of it reviews, without your chat | Yes, one is enough |
-| **`peerless check`** | One answer: was exactly this version reviewed, and is no required test missing or failing? Works in a script or a Git hook | No |
+| Test what is staged | Your tests on a private copy, without network | `peerless test` |
+| One clear status | What is tested, reviewed and still open | `peerless status` |
+| Stop a bad commit | An exit code for scripts and [your Git hook](docs/guide.md#stop-an-unreviewed-commit) | `peerless check` |
+| Requirements and proof | Which proof each requirement has | `peerless trace` |
+| A receipt | Shows which version was reviewed, without your code | `peerless receipt` |
 
-**An approval belongs to one version.** Change the staged code, and the old review no longer counts. If something could not be sent, or nobody gave an opinion, Peerless does not call it reviewed.
+**Review**
 
-It works in Terminal, and inside Claude Code, Codex and Antigravity (Google's coding tool, where Gemini runs). Restart your assistant after installing, then just ask:
+| Feature | What you get | Command |
+| --- | --- | --- |
+| Independent review | One or more AIs, each answers alone first | `peerless review` |
+| Follow the findings | What still happens, what was fixed, what came back | `peerless findings` |
+| Check a fix | Is the earlier problem really gone? | `peerless recheck` |
+| Doubt a claim | Someone else checks one finding | `peerless challenge` |
+| Settle a disagreement | Two AIs disagree, one test decides. [See it in 55 seconds](docs/disagreement.md) | `peerless settle` |
+| Ask anything | A question about your project, answered by another AI | `peerless ask` |
 
-> Ask Codex and Gemini to review what I staged.
+**Build**
+
+| Feature | What you get | Command |
+| --- | --- | --- |
+| Let another AI build | In a private copy, inspected by someone else, applied when you say so | `peerless build` |
+| Plan first | A plan that is reviewed and approved word for word | `peerless plan` |
+| Compare solutions | The same tests on each alternative | `peerless compare` |
+| Compare pictures | Which regions of two screenshots or film frames changed | `peerless visual` |
+
+**Work together**
+
+| Feature | What you get | Command |
+| --- | --- | --- |
+| Switch assistants | Continue in another one, with open findings and the next step | `peerless handoff` |
+| Pick up later | Resume a task where it stopped | `peerless resume` |
+| Watch it live | A private page on your Mac | `peerless live` |
+| Play it back | See what happened, step by step | `peerless replay` |
+
+</details>
+
+[Read the guide](docs/guide.md), or run `peerless help --all` for every command.
+
+<a href="https://solobench.github.io/peerless/"><img src="docs/media/page.png" width="100%" alt="The Peerless page in the browser. Scripted example with simulated reviewers."></a>
+<p align="center"><sub>The live page. This is a scripted example with simulated reviewers. <a href="https://solobench.github.io/peerless/">Click around in it</a>.</sub></p>
 
 ## A real review
 
-We gave the real Codex and Gemini a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. Both found it in 39 seconds, each without seeing the other's answer. This is what Peerless 6.0.2 printed:
+We gave the real Codex and Gemini a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. **Both found it in 39 seconds**, each without seeing the other's answer. This is what Peerless 6.0.2 printed:
 
 ```console
 STOP  Changes requested
@@ -85,7 +162,11 @@ Peerless is not signed by Apple, and macOS blocks such programs when they come t
 
 ## First use
 
-In your own Git project:
+**In your assistant:** restart it after installing, then just ask:
+
+> Ask Codex and Gemini to review what I staged.
+
+**In Terminal,** inside your own Git project:
 
 ```sh
 git add .
@@ -108,18 +189,6 @@ peerless check
 - **Inside an assistant, asking is your yes.** When you ask for a review there, no second question comes.
 - **What it costs:** Peerless is free. A review uses the plan you already have with that provider, and that provider's rules apply. For the sample above, Peerless estimated about 2,400 tokens sent to each reviewer, answers not included. A real change can take more. [How much is sent](docs/capabilities.md#how-much-is-sent)
 - **Secrets:** recognised ones are replaced, but a filter can miss things. [Exactly what is sent](docs/privacy.md)
-
-## More you can do
-
-| You want to | Start with |
-| --- | --- |
-| Settle a disagreement between two AIs | [`peerless settle`](docs/guide.md#settle-a-disagreement) turns it into one test. [See it in 55 seconds](docs/disagreement.md) |
-| Let another assistant build it | [`peerless build`](docs/guide.md#let-another-assistant-build) works in a private copy and is inspected by someone else |
-| Continue in another assistant | [`peerless handoff`](docs/guide.md#continue-in-another-assistant) and `peerless resume` |
-| Watch it happen | [`peerless live`](docs/guide.md#watch-and-replay) opens this page on your Mac |
-
-<a href="https://solobench.github.io/peerless/"><img src="docs/media/page.png" width="100%" alt="The Peerless page in the browser. Scripted example with simulated reviewers."></a>
-<p align="center"><sub>Not a real run: a scripted example with simulated reviewers.</sub></p>
 
 ## Good to know
 
