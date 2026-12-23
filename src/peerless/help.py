@@ -1,7 +1,7 @@
 """The command list, grouped by what a person wants to do. tests/test_help.py keeps it complete."""
 from . import __version__
 
-START = [('talk', 'Ask the other assistants, let them discuss, or let one read long files'), ('review', 'Have a change reviewed. Shows what would be sent first'), ('status', 'Is exactly what I staged reviewed and checked?'), ('resume', 'Continue a task, also one another assistant started')]
+START = [('talk', 'Ask the other assistants, let them discuss, or let one read long files'), ('review', 'Have a change reviewed. Shows what would be sent first'), ('status', 'Is exactly what I staged reviewed and checked?')]
 DAILY = [('talk', 'ask the others, let them discuss, or let one read long files'), ('test', 'run your tests on exactly what is staged'), ('review', 'ask another assistant. Shows first what would be sent'), ('status', 'where it stands and the next step'), ('findings', 'what was reported and whether it still applies'), ('recheck', 'is an earlier finding really gone?'), ('check', 'the same as an exit code, for a commit hook or script'),
          ('settle', 'turn a disagreement into one test'), ('live', 'watch the task in a local page'), ('resume', 'continue a task, also from another assistant'), ('setup', 'which assistants are ready, and how to sign in'), ('demo', 'offline example, no account'), ('update', 'how to get the newest version')]
 GROUPS = [
@@ -20,7 +20,7 @@ def short():
 
 
 def daily():
-    out = [f'Peerless {__version__}. Your tests run on exactly what Git will commit, and another AI can review it.', 'Nothing is sent unless you confirm it or pass --yes.', '']
+    out = [f'Peerless {__version__}. Your AIs can ask each other, discuss, and review changes.', 'Nothing is sent unless you confirm it or pass --yes.', '']
     return '\n'.join(out + [f'  peerless {v:9} {t}' for v, t in DAILY] + ['', 'Options of one command: peerless COMMAND --help', 'Every command: peerless help --all'])
 
 
