@@ -1,0 +1,18 @@
+/* The story of one character. Used live on the page and, frame by frame, for the film in the README. */
+.story{--soft:#bdb6d2;--stop:#ff4d6d;--ok:#58e6b8;container-type:inline-size;position:relative;overflow:hidden;aspect-ratio:1200/640;color:#fff;font-family:Inter,system-ui,sans-serif;background:#08060d;text-align:center}
+.story::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 75% at 50% 38%,#331a55 0,#170d29 52%,#08060d 100%)}
+.story *{margin:0;box-sizing:border-box}.story .in{position:absolute;inset:0;padding-top:5cqw}
+.story .where{position:relative;height:3.6cqw;font-size:2.35cqw;font-weight:560;letter-spacing:-.02em;color:#ddd6f0}
+.story .where span,.story .test span,.story .end span{position:absolute;left:0;right:0;width:max-content;margin:0 auto;white-space:nowrap}
+.story .line{margin-top:1cqw;font:700 8.6cqw/1.25 Menlo,Consolas,"DejaVu Sans Mono",monospace;letter-spacing:-.05em;white-space:pre;display:flex;justify-content:center;text-shadow:0 0 4cqw #b9a4ff73}
+.story .eq{display:inline-block;overflow:visible;color:var(--stop);text-shadow:0 0 2cqw #ff2d55,0 0 6cqw #ff2d55}
+.story .test{position:relative;margin-top:1.4cqw;height:4.4cqw;font-size:1.95cqw;font-weight:600}.story .test span{padding:.8cqw 1.9cqw;border-radius:9cqw}
+.story .good{background:#58e6b81f;color:var(--ok);box-shadow:inset 0 0 0 1px #58e6b84d}.story .bad{background:#ff4d6d24;color:#ff8da1;box-shadow:inset 0 0 0 1px #ff4d6d66}
+.story .people{position:absolute;left:9cqw;right:9cqw;bottom:9.4cqw;display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw;text-align:left}
+.story .person{background:linear-gradient(#ffffff17,#ffffff08);box-shadow:inset 0 0 0 1px #ffffff26;border-radius:1.5cqw;padding:1.6cqw 1.8cqw;display:grid;grid-template-columns:2.6cqw 1fr;gap:.35cqw 1.1cqw;align-items:center;height:11.4cqw;align-content:start}
+.story .person img{width:2.6cqw;height:2.6cqw}.story .person b{font-size:1.9cqw;font-weight:620}.story .person p{grid-column:1/-1;font-size:1.72cqw;line-height:1.4;color:var(--soft);position:relative;height:4.9cqw}.story .person p span{position:absolute;inset:0}
+.story .end{position:absolute;left:0;right:0;bottom:2.7cqw;height:4.4cqw;font-size:2.9cqw;font-weight:640;letter-spacing:-.03em}.story .end .no{color:#ff7089;text-shadow:0 0 3cqw #ff2d5580}.story .end .yes{color:var(--ok);text-shadow:0 0 3cqw #58e6b870}
+.story small{position:absolute;right:2.2cqw;top:2cqw;font-size:1.3cqw;color:#a79fbe}
+.story.tall{aspect-ratio:780/960}.story.tall .in{padding-top:7cqw}.story.tall .where{font-size:4.6cqw;height:6.4cqw}.story.tall .line{font-size:8cqw;margin-top:2cqw}.story.tall .test{font-size:3.9cqw;height:8.4cqw;margin-top:2.4cqw}.story.tall .test span{padding:1.5cqw 3.6cqw}
+.story.tall .people{left:5.6cqw;right:5.6cqw;bottom:20cqw;grid-template-columns:1fr;gap:2.6cqw}.story.tall .person{height:25.5cqw;border-radius:3.4cqw;padding:3.6cqw 4cqw;grid-template-columns:6cqw 1fr;gap:1cqw 2.4cqw}.story.tall .person img{width:6cqw;height:6cqw}.story.tall .person b{font-size:4.3cqw}.story.tall .person p{font-size:3.9cqw;height:11cqw}
+.story.tall .end{bottom:9.4cqw;height:7cqw;font-size:4.9cqw}.story.tall small{left:0;right:0;top:auto;bottom:3.6cqw;font-size:3.2cqw}

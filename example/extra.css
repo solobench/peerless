@@ -1,0 +1,15 @@
+/* Only for parts the example does not have. The look itself is in look.css and applies to both. */
+.seat.unknown .orb:after{background:var(--bg);box-shadow:inset 0 0 0 2px #a1a2b3}
+.line.on{box-shadow:inset 3px 0 var(--lilac);background:var(--tint)}.said{display:block;overflow-wrap:anywhere;white-space:pre-wrap}.lead{display:block;font-weight:600}.lead.bad{color:var(--red)}.lead.good{color:var(--mint)}
+.finds{display:flex;flex-direction:column;gap:6px;margin-top:10px}.find{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:9px 12px;line-height:1.5;font-weight:440}.find .mono{display:inline;color:var(--muted)}
+.where{display:block;color:var(--muted);overflow-wrap:anywhere;margin-bottom:10px}.story{padding:9px 0;border-top:1px solid var(--hair);line-height:1.55;overflow-wrap:anywhere}.story p{margin:4px 0 0;color:var(--muted)}.stackgap{display:flex;flex-direction:column;gap:8px;margin-top:8px}.past{background:var(--tint)}
+.pick{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;color:var(--fg)}.pick input{width:17px;height:17px;accent-color:var(--violet);flex:none}.pick input:disabled{opacity:.5}
+pre.plan{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.65 ui-monospace,monospace;max-height:300px;overflow:auto}.tall{min-height:280px;font:12.5px/1.65 ui-monospace,monospace}
+dialog.broad{width:min(1180px,94vw)}.lanes{display:flex;gap:10px}.lane{flex:1;min-width:0;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 0}.lane>small{display:block;padding:2px 12px 6px;position:sticky;left:0}.lane .line{overflow:visible;width:max-content;min-width:100%}.shared{text-decoration:underline dotted;text-underline-offset:3px}
+.pictures{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;line-height:0}.pictures img{width:100%;height:auto}.pictures img+img{position:absolute;inset:0}#picsplit{width:100%}.region{position:absolute;padding:0;min-height:0;border:2px solid var(--amber);border-radius:3px;background:none}
+#boxtitle:focus,#followtitle:focus{outline:none}.said:empty{display:none}.finding{scroll-margin:60px}
+@media(max-width:760px){.lanes{flex-direction:column}.lane{flex:none}}
+body.light.contrast{--lilac:#4a2a9c;--amber:#743c05;--mint:#0a5a41;--red:#96202f}@media(prefers-contrast:more){.find,.lane,.pictures{border-color:var(--fg)}}
+@media(prefers-reduced-transparency:reduce){dialog::backdrop{backdrop-filter:none;background:#05060af0}}
+.along>.block{animation:shown .14s ease-out}@keyframes shown{from{opacity:.4}}
+.commands{display:flex;flex-direction:column;gap:4px;align-items:flex-end;overflow-wrap:anywhere}

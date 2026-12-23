@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050507">
+<title>Peerless. Your AI says it works. Check what Git will commit.</title><meta name="description" content="Run your tests on exactly what you staged, then let another AI review it: Claude Code, Codex or Gemini. Free, open source, for Mac.">
+<meta property="og:title" content="Your AI says it works. Check what Git will commit."><meta property="og:description" content="Run your tests on exactly what you staged, then let another AI review it."><meta property="og:type" content="website"><meta property="og:image" content="https://solobench.github.io/peerless/social.png"><link rel="canonical" href="https://solobench.github.io/peerless/"><meta property="og:url" content="https://solobench.github.io/peerless/"><meta property="og:image:alt" content="Your AI says it works. Check what Git will commit. The Peerless workspace with a scripted example."><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Your AI says it works. Check what Git will commit."><meta name="twitter:description" content="Run your tests on exactly what you staged, then let another AI review it."><meta name="twitter:image" content="https://solobench.github.io/peerless/social.png">
+<link rel="icon" href="mark.svg"><link rel="preload" href="example/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="site.css?v=d2959796"><link rel="stylesheet" href="story.css?v=d2959796">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><a class="brand" href="#main"><img src="mark.svg" alt="">Peerless</a><nav aria-label="Sections"><a href="#workspace">Workspace</a><a href="#real">A real review</a><a href="#why">Why</a><a href="#sent">Privacy</a><a href="https://github.com/solobench/peerless">GitHub</a><a class="get" href="#install">Install</a></nav></header>
+<main id="main" tabindex="-1">
+<section class="hero"><canvas aria-hidden="true"></canvas>
+<h1>Your AI says it works.<br>Check what Git will commit.</h1>
+<p class="lead">Peerless runs your tests on exactly what you staged, not on the files on your screen. Then another AI can review it. A free command-line tool for Mac that also plugs into Claude Code, Codex and Gemini.</p>
+<div class="command"><code id="demo" tabindex="0">curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh -s demo</code><button type="button" data-copy="demo" data-word="Copy the demo">Copy the demo</button></div>
+<p class="fine">Paste it in Terminal. It downloads 22 MB, plays a scripted demo, installs nothing and needs no account. Or just click around below. <a href="#install">Install</a></p>
+<div class="screen" id="workspace"><a class="skip" href="#moment">Skip the example</a><iframe src="example/" title="The Peerless workspace with a scripted example. It works: click around."></iframe></div>
+<p class="fine">This is the screen of <code>peerless live</code>, filled with a scripted example and simulated reviewers. Nothing is sent. <a href="example/">Open it full size</a></p>
+</section>
+
+<section class="moment" id="moment" aria-labelledby="momenttitle"><h2 id="momenttitle">One character got through</h2><p>You fixed it on screen, and the test passed. Git still had the old line. This is the moment Peerless is for.</p>
+<div class="stage"><div class="story" role="img" aria-label="Example with simulated reviewers. On your screen the code says now is less than expiry and your test passes. Git still has less than or equal, and the same test fails. Codex objects, Gemini misses it, and Peerless says stop. You stage the fix, the old reviews no longer count, both look again, and the change is reviewed and checked."></div><button type="button" id="again">Play again</button></div>
+</section>
+
+<section class="real" id="real" aria-labelledby="realtitle">
+<div><h2 id="realtitle">And with real reviewers?</h2><p>We gave the real Codex and Gemini a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. Both found it, each without seeing the other's answer, in a run of 39 seconds. It is an easy case, and one run does not say how often a reviewer finds a bug.</p><p><a href="https://github.com/solobench/peerless/blob/main/docs/real-review.md">The complete output and the recording</a></p></div>
+<pre><code>STOP  Changes requested
+Codex and Gemini saw version A.
+Staged and working files differ: invites/expiry.py. This is about what is staged.
+
+  Confirmed (1)
+  - F-03b123: The change incorrectly permits invitations at their exact deadline. (invites/expiry.py:5). Reported separately by OpenAI and Google</code></pre>
+</section>
+
+<section id="why" class="why" aria-labelledby="whytitle"><h2 id="whytitle" class="skip">Why Peerless</h2>
+<article><div><h3>The one who wrote it won't see it</h3><p>An assistant that checks its own code brings its own blind spots. Peerless asks a different one. In a first review each answers before seeing what the others said. <b>One assistant is enough:</b> then a fresh session of it reviews, without your chat, and Peerless says so.</p></div><pre><code>Codex
+F-94b18f: An invitation is still accepted exactly at its deadline (invites/expiry.py:5). One reviewer only</code></pre></article>
+<article><div><h3>Your screen is not what Git commits</h3><p>You fixed the bug and forgot to stage it. Everything looks fine, because your editor shows the fix. Peerless runs your test on Git's version. This needs no AI at all.</p></div><pre><code>PASSED  deadline  on the working files
+FAILED  deadline  on the staged files</code></pre></article>
+<article><div><h3>An approval belongs to one version</h3><p>Change a line and the old review stops counting. A review also stays open when part of the change could not be sent.</p></div><pre><code>OLD  Latest change needs review
+deadline passed on staged version C. Codex and Gemini saw version B.
+Changed since the last review: invites/expiry.py
+
+Not confirmed yet (1)
+- F-94b18f was reported earlier and nobody independent has closed it. Still
+happens? no check is linked to it. One reviewer only
+- Codex saw version B, not C
+- Gemini saw version B, not C</code></pre></article>
+<article><div><h3>A test ends the argument</h3><p>When two assistants disagree, more opinions don't help. Peerless turns the claim into one test and runs it.</p></div><pre><code>CLAIM CONFIRMED  it fails here and passes on an alternative
+this version: failed
+B-e5acf27b: passed
+Codex was right although others approved.</code></pre></article>
+<p class="source">Lines from the offline example. Its reviewers are simulated; Git, the files, the tests and the decisions are real.</p>
+</section>
+
+<section id="sent" class="sent" aria-labelledby="senttitle">
+<h2 id="senttitle">Nothing is sent for review until you ask</h2>
+<p>Peerless has no account, no server and no telemetry. A review goes from your Mac to the assistants you choose, on the plans you already have. In Terminal you first see the files, the size and the number of calls. Inside an assistant, asking for a review is your yes: it starts without a second question.</p>
+<div class="two"><div><h3>Sent for a review</h3><ul><li>The changed lines, and related lines from other files</li><li>Your question, and findings that are still open</li><li>Some file paths inside the opened folder</li></ul></div><div><h3>Not sent</h3><ul><li>Other folders, and files you exclude</li><li>Notes, unless you ask for project memory or ongoing work with another assistant</li><li>Your chat, unless your assistant puts part of it in the request</li><li>Lines that look like passwords or keys, and files with names such as <code>.env</code></li></ul></div></div>
+<p class="source">Filters can miss things, so look at the preview. What OpenAI, Anthropic or Google keep is decided by your agreement with them.</p>
+</section>
+
+<section id="install" class="install" aria-labelledby="installtitle"><canvas aria-hidden="true"></canvas>
+<h2 id="installtitle">Install</h2>
+
+<div class="command"><code id="get" tabindex="0">curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh</code><button type="button" data-copy="get">Copy</button></div>
+<p>It downloads the release, compares it with two published sums before anything runs, installs it for you, and connects the assistants it finds: a connection, a short instruction, session hooks, and permission for its review tools. No administrator password. It is not signed by Apple, so use this line and not a browser download. <a href="https://github.com/solobench/peerless/blob/main/get.sh">Read the script first</a> if you like.</p>
+<p>Then restart your assistant and say: <q>Ask Codex and Gemini to review what I staged.</q></p>
+<dl><div><dt>You need</dt><dd>A Mac with macOS 15 or later, and Git. That is all for tests. For reviews, at least one of Claude Code, Codex or Antigravity, signed in with a subscription. API keys are not used. Gemini runs inside Antigravity, Google's coding tool.</dd></div><div><dt>Leave my settings alone</dt><dd>End the line with <code>sh -s no-hosts</code>. Local checks work without any assistant.</dd></div><div><dt>Go back or remove</dt><dd><code>peerless rollback</code> returns to the version before. <code>peerless uninstall</code> removes what it added to your assistants' settings.</dd></div></dl>
+<details><summary>Download the files yourself</summary><div class="downloads"><div class="file"><b>Mac with Apple silicon</b><span>peerless-6.0.3-macos-arm64.tar.gz, 23.8 MB</span><code>sha256 cd3ff2ec01b89827a6ff9b6abf16b498480589625e61733d1fdbd71ed6e3a01a</code><span><a class="button" href="https://github.com/solobench/peerless/releases/download/v6.0.3/peerless-6.0.3-macos-arm64.tar.gz">Download</a></span></div><div class="file"><b>Mac with Intel</b><span>peerless-6.0.3-macos-x86_64.tar.gz, 23.8 MB</span><code>sha256 3bd1ee6aa0bc904a22d1dff23e50dfa1db65cf282b47e76dfe01091bfe7df48e</code><span><a class="button" href="https://github.com/solobench/peerless/releases/download/v6.0.3/peerless-6.0.3-macos-x86_64.tar.gz">Download</a></span></div><div class="file"><b>Python 3.11 or later</b><span>peerless_mcp-6.0.3-py3-none-any.whl, 0.4 MB</span><code>sha256 5fdc54ee05fa182d25760dd117630ce6c7ad91d8efb3f7d428955124b55b1322</code><span><a class="button" href="https://github.com/solobench/peerless/releases/download/v6.0.3/peerless_mcp-6.0.3-py3-none-any.whl">Download</a></span></div></div></details>
+</section>
+</main>
+<span class="skip" role="status" id="said"></span>
+<noscript><style>.stage,.screen,.screen+.fine,[data-copy]{display:none!important}</style><p class="source">The example in this page needs JavaScript. Everything else can be read without it, and the demo runs in your Terminal.</p></noscript>
+<footer><p>Peerless 6.0.3 is free and open source under the MIT license. A review can miss bugs, and "reviewed" does not mean safe. <a href="https://github.com/solobench/peerless/blob/main/CHANGELOG.md#602">What was wrong before 6.0.2</a>. An independent project, not made or endorsed by OpenAI, Anthropic or Google.</p><p><a href="https://github.com/solobench/peerless">GitHub</a><a href="https://github.com/solobench/peerless/blob/main/docs/guide.md">Guide</a><a href="https://github.com/solobench/peerless/blob/main/SUPPORT.md">Help</a><a href="https://github.com/solobench/peerless/blob/main/SECURITY.md">Security</a></p></footer>
+<script type="module">
+import {play} from './story.js?v=d2959796';
+import {flow} from './waves.js?v=d2959796';
+for (const c of document.querySelectorAll('canvas')) flow(c);
+const stage = document.querySelector('.story'), narrow = matchMedia('(max-width: 900px)'), shape = () => stage.classList.toggle('tall', narrow.matches);
+shape(); narrow.addEventListener('change', shape); play(stage, document.getElementById('again'));
+for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', async () => {
+  const from = document.getElementById(b.dataset.copy); try { await navigator.clipboard.writeText(from.textContent); b.textContent = 'Copied'; document.getElementById('said').textContent = 'Copied'; } catch { getSelection().selectAllChildren(from); b.textContent = 'Selected, press Cmd C'; }
+  setTimeout(() => { b.textContent = b.dataset.word || 'Copy'; }, 2000);
+});
+</script>
+</body>
+</html>

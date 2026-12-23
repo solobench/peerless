@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://solobench.github.io/peerless/sitemap.xml
