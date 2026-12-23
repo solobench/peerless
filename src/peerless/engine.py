@@ -40,8 +40,8 @@ class Store:
             db.execute('DELETE FROM jobs WHERE updated<? AND lease<?',(time.time()-86400*config()['retention_days'],time.time()))
             db.execute("UPDATE jobs SET phase='interrupted',lease=0 WHERE lease>0 AND lease<?",(time.time(),))
         lifecycle.cleanup(self)
-        from .builds import purge
-        purge(self,before=time.time()-86400*config()['retention_days'])
+        from . import builds,talk
+        for kept in (builds,talk):kept.purge(self,before=time.time()-86400*config()['retention_days'])
         for d in state.glob('worker-*'):
             if d.is_dir() and not d.is_symlink() and time.time()-d.stat().st_mtime>1800:shutil.rmtree(d,ignore_errors=True)
     def rest(self):
@@ -102,7 +102,7 @@ class Store:
         if os.getenv('PEERLESS_CHILD'):raise Refused('child cannot schedule')
         root=root_of(root)
         if scope=='auto':scope=auto_scope(root,task)
-        if caller not in PROVIDERS or scope not in ('changes','project','staged')+(('candidate','build') if subject else ()) or peer==caller or (peer and peer not in PROVIDERS):raise Refused('invalid route or scope')
+        if caller not in PROVIDERS or scope not in ('changes','project','staged')+(('candidate','build','talk') if subject else ()) or peer==caller or (peer and peer not in PROVIDERS):raise Refused('invalid route or scope')
         if len(task)>1600 or len(assessment)>1200 or not task.strip() or scrub(task)[1] or scrub(assessment)[1]:raise Refused('short sanitized task and assessment required')
         if not isinstance(budget,int) or not 1<=budget<=10 or not 0<=batch<=999:raise Refused('invalid limits')
         if recheck and not parent:raise Refused('a fix review parent is required')
@@ -130,16 +130,16 @@ class Store:
                 choices=routing.plan(mode,registry.read(providers=eligible_peers),eligible_peers,models,efforts,policy,task=task,tier=route['tier'])
                 picked,why_pick=meter.choose_single(self,eligible_peers,route['domain'],choices,table,project)
                 wanted=[picked];route.update(peers=wanted,basis=why_pick)
-        selectors=[] if scope in ('candidate','build') else live.needs(task,paths)
+        selectors=[] if scope in ('candidate','build','talk') else live.needs(task,paths)
         for spec in selectors:
             if scrub(spec)[1]:raise Refused('sensitive evidence selector')
         if parent and not selectors:
             with self.db() as db:
                 _,prior=self.lookup(db,root,caller,parent)
                 selectors=prior.get('selectors',[])
-        if scope!='project' or subject:track.seat(self,root,caller,project,label)
+        if scope!='talk' and (scope!='project' or subject):track.seat(self,root,caller,project,label)
         blind=blind or lifecycle.asks_blind(task)
-        issues=[] if blind or parent or scope=='build' else track.open_issues(self,root,caller,project,scope,only=focus,run=label,subject=subject)
+        issues=[] if blind or parent or scope in ('build','talk') else track.open_issues(self,root,caller,project,scope,only=focus,run=label,subject=subject)
         if focus and len(issues)<len(set(focus)):raise Refused('unknown issue, see peerless status for the open ones')
         key=digest(pack([selectors,project,binding["stream"],caller,task,scope,peer,parent,recheck,batch,request_id,fix,debate,mode,models,efforts,participation,policy]+([issues,label] if issues or label else [])+(['blind'] if blind else [])+([subject] if subject else [])))
         jid=uuid.uuid4().hex;owner=uuid.uuid4().hex
@@ -233,7 +233,7 @@ class Store:
         if not m.get('supplement'):return []
         with live.Resolver(root,c) as reader:return reader.check(m['supplement'],True)
     def changes(self,root,m,c,task,scope):
-        if scope=='build':return []
+        if scope in ('build','talk'):return []
         if scope in ('staged','candidate'):return staged.difference(root,c,m,scope,(m or {}).get('subject'))
         if m.get('live'):
             with live.Resolver(root,c,task) as r:return r.check(m,True)
@@ -317,6 +317,8 @@ class Store:
         with self.db() as db:
             if mode=='forget':
                 if db.execute('SELECT 1 FROM jobs WHERE project=? AND lease>?',(project,time.time())).fetchone():raise Refused('cancel active work first')
+                from . import talk
+                talk.purge(self,project)
                 for table in ['symbols','facts','learning','events','runs']:db.execute('DELETE FROM '+table+' WHERE project=?',(project,))
                 db.execute('DELETE FROM knowledge WHERE id IN (SELECT id FROM memory_records WHERE provenance IN (SELECT id FROM jobs WHERE project=?))',(project,))
                 db.execute('DELETE FROM memory_records WHERE provenance IN (SELECT id FROM jobs WHERE project=?)',(project,))
@@ -334,7 +336,7 @@ class Store:
         for r in rows[:12]:
             j=json.loads(r['data']);m=j.get('manifest')
             if m and not m.get('live') and now is None:now=snapshot(root,'','project',c)[0]
-            outdated=bool(m and (self.changes(root,m,c,j['task'],j['scope']) if m.get('live') or j['scope'] in ('staged','candidate','build') else delta(m,now)+self.supplement_changes(root,m,c)))
+            outdated=bool(m and (self.changes(root,m,c,j['task'],j['scope']) if m.get('live') or j['scope'] in ('staged','candidate','build','talk') else delta(m,now)+self.supplement_changes(root,m,c)))
             out.append(dict(handoff=j.get('handoff') if m and not outdated else None,job=r['id'],caller=r['caller'],mode=j.get('mode','legacy'),updated=r['updated'],state=r['phase'],task=j['task'],stale=r['phase']=='stale' or outdated,
                             decisions=[] if outdated else j['decisions'],unresolved=[] if outdated else j['unresolved'][:4],dismissed=[] if outdated else j['dismissed'][:4],checks=[] if outdated else j['checks'][:4]))
         return out
@@ -370,6 +372,7 @@ def synopsis(reply):
 def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
     if adapter is peers.invoke and demo.active(store.state):adapter=demo.adapter      # only inside a folder made by `peerless demo`
     store.patience=60          # nobody presses Ctrl+C here, so a busy records file may take its time
+    from . import talk
     root=root_of(root);c=store.settings(root);lock=threading.RLock();stop_event=threading.Event()
     with store.db() as db:
         row,j=store.lookup(db,root,caller,jid,worker=True)
@@ -428,7 +431,8 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
             if phase=='reading':inp,out=8000,500
             if phase=='planning':inp,out=1500,350
             if phase=='building':inp,out=12000,9000
-            if n>1 or j['parent'] and phase!='reading':
+            if phase=='talking':inp,out=12000,900
+            if phase!='talking' and (n>1 or j['parent'] and phase!='reading'):
                 inp=min(2000,inp)
                 # A scoped recovery can contain several requested sources or images.
                 # Keep it within the original configured reply ceiling.
@@ -438,12 +442,13 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
                     tier=tier,fallback=bool(choice['fallback']),domain=j['routing']['domain'],reply_tokens=out if phase=='building' else min(out,c['reply_tokens']),
                     lean_framing=optimization.settings()['lean_framing'])
             if images:invocation['images']=images
+            if phase=='talking':invocation['context_tokens']=talk.CONTEXT          # long files are what it is for, and the size was checked before
             payload['nonce']=uuid.uuid4().hex[:16]
             if n==1 and role=='peer' and j.get('open_issues'):payload['open_issues']=j['open_issues']
             if n==1 and role=='peer' and (j.get('subject') or {}).get('kind')=='challenge':payload['challenge']=j['subject']['challenge']
             estimate=(len(peers.prompt(payload,n,invocation).encode())+2)//3+sum(v['estimate'] for v in images)
             if phase=='planning' and estimate>1500:return
-            if estimate>c['context_tokens']:
+            if estimate>invocation['context_tokens']:
                 with lock:
                     j['missing'].append(p+' essential evidence exceeds context, narrow the selected component');save()
                 return
@@ -527,6 +532,8 @@ def run(store,root,caller,jid,owner,adapter=peers.invoke,planner=None):
             s=staged.Scope(root,c,side='working');observed=(s,staged.changed_lines(s,s.blobs([o for x in s.changes for o in (s.base.get(x.get('was',x['path']),('',''))[1],s.now.get(x['path'],('',''))[1]) if o]))[0])
         if observed[0]:agreed(j,observed[0].identity,root)
         policy=j['policy']
+        if scope=='talk':
+            m=dict(project=j['binding']['project'],files={},ranges={});j['recommendation']='Opinions, not a check';save('independent');talk.produce(store,root,caller,j,ask,save);return
         if scope=='build':
             from . import builds
             m=dict(project=j['binding']['project'],files={},ranges={});j['selection']=routing.plan(j['mode'],registry.read(providers=j['seats']),j['seats'],j['model_overrides'],j['effort_overrides'],j['policy'],task=j['task'],tier=j['routing']['tier'])

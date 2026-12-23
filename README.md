@@ -9,9 +9,24 @@
 
 **Claude Code, Codex and Gemini check each other's work, so you stop copying answers between them.** Stay in the one you like and say:
 
-> Ask Codex and Gemini what they think of this change.
+> Ask Codex and Gemini if this is right, and let them discuss it.
 
-See it first. A scripted example, no account, nothing installed:
+```text
+Codex
+  No. A guest can still get in exactly at the deadline. Use < instead of <=.
+    invites/expiry.py:5  return now <= expiry
+
+Gemini
+  Yes. It compares the time with the deadline, so old links stop working.
+
+Codex, disagrees
+  Look at the equals sign. At the exact deadline the link still opens.
+
+Gemini, agrees
+  I missed that. Codex is right.
+```
+
+That is the demo, with simulated answers. Play it yourself, no account, nothing installed:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh -s demo
@@ -28,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh
   <img src="docs/media/flow.svg" width="100%" alt="You ask. A small note is sent: the changed lines, not whole files. Each AI answers alone. If they disagree, each checks the other's points. You get one answer.">
 </picture>
 
-You can also [hand a task to another AI](docs/guide.md#continue-in-another-assistant), [let one build and another inspect](docs/guide.md#let-another-assistant-build), [settle a disagreement with a test](docs/disagreement.md), and [watch it live](docs/guide.md#watch-and-replay). `peerless help --all` lists everything.
+You can also [just ask, without a review](docs/guide.md#ask-discuss-or-have-files-read), [hand a task to another AI](docs/guide.md#continue-in-another-assistant), [let one build and another inspect](docs/guide.md#let-another-assistant-build), [settle a disagreement with a test](docs/disagreement.md), and [watch it live](docs/guide.md#watch-and-replay). `peerless help --all` lists everything.
 
 ## What it does to your tokens
 
@@ -39,7 +54,9 @@ You can also [hand a task to another AI](docs/guide.md#continue-in-another-assis
   <img src="docs/media/tokens.svg" width="100%" alt="Estimated tokens each AI gets, whole files against Peerless. One line in a large file: 24,119 and 2,832. Three lines in each of three files: 12,550 and 5,152. 40 lines in one file: 9,134 and 4,662. A new file of 24 lines: 114 and 2,576.">
 </picture>
 
-A second opinion always costs something. Peerless keeps it small when the files are big, and says so when it is not worth it. In Terminal you see the size before anything is sent. `peerless savings` shows your own numbers. [How we measured](docs/capabilities.md#how-much-is-sent)
+**Long files? Let another AI read them.** Say "let Codex read these logs and tell me what failed". Your AI gets a short answer with the exact lines and never loads the files. In a real test with one made-up handbook, about 19,325 of 19,401 tokens stayed out of Claude. Codex used 17,711 of its own to read it, so this moves work to another plan. It does not make the total much smaller.
+
+The chart is about reviews. A second opinion always costs something. Peerless keeps it small when the files are big, and says so when it is not worth it. In Terminal you see the size before anything is sent. `peerless savings` shows your own numbers. [How we measured](docs/capabilities.md#how-much-is-sent)
 
 ## A real run
 

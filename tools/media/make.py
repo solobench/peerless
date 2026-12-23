@@ -15,7 +15,7 @@ TONE = {'PASSED': 'good', 'OK': 'good', 'FAILED': 'bad', 'STOP': 'bad', 'OLD': '
 
 def run(command):
     with tempfile.TemporaryDirectory() as t:
-        p = subprocess.run([*command, 'demo'], capture_output=True, text=True, cwd='/', env=dict(HOME=t, PATH='/usr/bin:/bin', TMPDIR=t, COLUMNS='84', LANG='en_US.UTF-8', PEERLESS_HOME=t + '/h', PEERLESS_STATE=t + '/s'))
+        p = subprocess.run([*command, 'demo', '--staged'], capture_output=True, text=True, cwd='/', env=dict(HOME=t, PATH='/usr/bin:/bin', TMPDIR=t, COLUMNS='84', LANG='en_US.UTF-8', PEERLESS_HOME=t + '/h', PEERLESS_STATE=t + '/s'))
     if p.returncode or 'SIMULATED' not in p.stdout: raise SystemExit('the example did not finish: ' + p.stderr[-300:])
     return p.stdout
 
@@ -80,7 +80,7 @@ def shot(program, source, target, w, h, tmp):
 
 def walkthrough(text):
     said = {1: 'The example makes a small project in a temporary folder. The file on screen is already fixed. The staged version still has the bug. An invitation must be refused at its deadline, and the staged line accepts it.', 2: 'The reviewers receive the staged version. One reports the bug, with file and line.', 3: 'You stage a fix, and the test passes on it. That does not make it reviewed. Both answers were about the version before.', 4: 'You ask again. One reviewer runs out of time. Peerless keeps the answer that arrived and says which one is missing.', 5: 'The missing answer arrives. Now both reviewers have seen exactly the staged version and the test passed on it.'}
-    out = ['# Sample review, step by step', '', 'This is the output of `peerless demo`. You can run it yourself, offline and without an account. **The two reviewers are simulated.** Git, the staged files, the test and the decision are real.', '', 'Made by `tools/media/make.py`. Times and IDs differ from run to run.']
+    out = ['# Sample review, step by step', '', 'This is the output of `peerless demo --staged`. You can run it yourself, offline and without an account. **The two reviewers are simulated.** Git, the staged files, the test and the decision are real.', '', 'Made by `tools/media/make.py`. Times and IDs differ from run to run.']
     for n in range(1, 6): title, body = part(text, n); out += ['', f'## {n}. {title}', '', said[n], '', '```console', body.rstrip().replace('\n  \n', '\n\n'), '```']
     return '\n'.join(out + ['', '## What this does not show', '', 'It does not show how good a real reviewer is. A real one can miss a bug or report one that is not there. For a real review of your own change, start with `peerless review`. It shows what would be sent before anything is sent.', '', '[Install Peerless](../README.md#install) · [What was tested](capabilities.md)']) + '\n'
 

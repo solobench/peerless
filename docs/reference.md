@@ -54,6 +54,7 @@ Notes belong to the folder they were made in. A folder with its own `.git` insid
 
 | Tool | Use |
 | --- | --- |
+| `talk` | ask one or both others in plain words, let them discuss, or let one read long files |
 | `change_status` | where the staged change stands |
 | `task` | checks, findings, notes, claims, handing over |
 | `delegate` | plans and builds |

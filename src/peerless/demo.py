@@ -47,6 +47,7 @@ def adapter(p, payload, phase, c, stop, state, started):
     if now == 'quota': return meta | dict(status='blocked: quota or rate limit'), None
     if now == 'invalid': return meta | dict(status='malformed or wrong nonce'), None
     if c.get('phase') == 'building': return meta, build(p, payload, plan)
+    if c.get('phase') == 'talking': return meta, answer(p, payload)
     from . import peers
     lines = []; claim = payload.get('challenge')
     for b in (claim or {}).get('evidence') or (payload.get('evidence') or {}).get('excerpts') or (payload.get('evidence') or {}).get('sources') or []:
@@ -65,6 +66,30 @@ def adapter(p, payload, phase, c, stop, state, started):
     reply = dict(nonce=payload['nonce'], verdict='Simulated: the deadline is handled wrongly.' if findings else 'Simulated: no problem found in the lines shown.', findings=findings, assumptions='', counterexample='', falsifier='', uncertainty='' if seen else 'the comparison was not in the packet',
                  stance='initial' if phase == 1 else 'uphold', requests=[], disposition='changes' if findings else 'approve' if seen else 'blocked', closures=closures)
     return meta, peers.validate(json.dumps(reply), payload['nonce'], phase)
+
+
+def answer(p, payload):
+    """A simulated answer in a conversation. Read from the lines it was given, like everything in this file."""
+    from . import talk
+    rows = [(b['path'], int(l.split(' ', 1)[0]), l.split(' ', 1)[1]) for b in payload['material'] for l in b['lines']]; say = dict(nonce=payload['nonce'], verdict='', agrees='', places=[], needs=[])
+    at = lambda row: [dict(path=row[0], line=row[1])]; compare = next((r for r in rows if re.search(r'return\s+now\s*<=?\s*expiry', r[2])), None)
+    if payload.get('read'):
+        words = [w for w in re.findall(r'[a-z]{5,}', payload['question'].lower())]; best = max(rows, key=lambda r: sum(w in r[2].lower() for w in words)); found = sum(w in best[2].lower() for w in words) > 1
+        say.update(answer=best[2].strip('# ') if found else 'These files do not say.', places=at(best) if found else [])
+    elif not compare: say.update(answer='I cannot tell without the file that compares the two times.', needs=['the file with the deadline check'])
+    elif '<=' not in compare[2]: say.update(answer='Yes, fixed. At the deadline itself the link is refused now.', places=at(compare))
+    elif payload.get('others'): say.update(dict(answer='I missed that. At the exact deadline both times are equal, so the link still opens. Codex is right.', agrees='yes') if p != 'codex' else dict(answer='Look at the equals sign. At the exact deadline the link still opens.', agrees='no'), places=at(compare))
+    else: say.update(dict(verdict='no', answer='No. A guest can still get in exactly at the deadline. Use < instead of <=.', places=at(compare)) if p == 'codex' else dict(verdict='yes', answer='Yes. It compares the time with the deadline, so old links stop working.', places=at(compare)))
+    return talk.validate(json.dumps(say), payload['nonce'])
+
+
+def handbook():
+    """A long file nobody wants to load for one answer."""
+    topics = ['parking', 'catering', 'lighting', 'cloakroom', 'music', 'signage', 'cleaning', 'seating', 'heating', 'photography', 'flowers', 'deliveries']; out = ['# Event handbook', '']
+    for i in range(1, 361):
+        t = topics[i % len(topics)]; out += [f'## {i}. {t.capitalize()}', f'The {t} team meets the venue manager {i % 9 + 2} days before the event and writes down who is responsible for {t} on the day.', '']
+        if i == 214: out += ['Guest lists are deleted 30 days after the event. Only the number of guests is kept.', '']
+    return '\n'.join(out)
 
 
 def build(p, payload, plan):
@@ -103,6 +128,23 @@ class Example:
         if ok is not None and r.returncode not in ok: raise Refused('the example failed: ' + ' '.join((r.stderr or r.stdout).splitlines()[-3:]))
         return r
     def close(self): shutil.rmtree(self.folder, ignore_errors=True)
+
+
+def chat(say=print, step=lambda: None):
+    """The short walk-through shown by `peerless demo`: assistants that talk, so nobody has to carry messages."""
+    on = sys.stdout.isatty() and not os.environ.get('NO_COLOR'); e = Example(); seen = []
+    def run(title, *a):
+        say(''); say(f'\033[1m{title}\033[0m' if on else title); say('$ peerless talk ' + ' '.join(f'"{x}"' if ' ' in x else x for x in a)); r = e.peerless('talk', *a, '--yes', ok=(0,)); seen.append(r.stdout); [say('  ' + l if l else '') for l in r.stdout.rstrip().splitlines()]
+    try:
+        say('Peerless demo, offline. Codex and Gemini are SIMULATED here: no account, and nothing leaves this Mac.'); say('The rest is the real program. Token counts are estimates of what the real ones would be sent.')
+        e.start(); e.write(BAD); (e.repo / 'handbook.md').write_text(handbook())
+        run('1. You ask once. They answer, then they answer each other.', 'Do old invitation links stop working at the deadline?', '--with', 'codex,gemini', '--files', 'invites/expiry.py', '--discuss'); step()
+        e.write(GOOD)
+        run('2. You fix it and go on. Only the lines they pointed at are sent again.', 'I changed it. Is it right now?', '--more', '--with', 'codex'); step()
+        run('3. A long file? Codex reads it, so your own assistant does not have to.', 'When are guest lists deleted?', '--read', '--with', 'codex', '--files', 'handbook.md')
+        say(''); say('That was everything: you asked, they talked. Inside Claude Code, Codex or Gemini you just say it:'); say('  "Ask Codex and Gemini if this is right, and let them discuss it."'); say('Another example, about files chosen for a commit: peerless demo --staged')
+        return 'disagrees' in seen[0] and 'fixed' in seen[1] and '30 days' in seen[2]
+    finally: e.close()
 
 
 def story(fix=GOOD, say=print, step=lambda: None):

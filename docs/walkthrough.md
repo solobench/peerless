@@ -1,6 +1,6 @@
 # Sample review, step by step
 
-This is the output of `peerless demo`. You can run it yourself, offline and without an account. **The two reviewers are simulated.** Git, the staged files, the test and the decision are real.
+This is the output of `peerless demo --staged`. You can run it yourself, offline and without an account. **The two reviewers are simulated.** Git, the staged files, the test and the decision are real.
 
 Made by `tools/media/make.py`. Times and IDs differ from run to run.
 

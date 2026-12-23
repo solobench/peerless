@@ -1,6 +1,6 @@
 ---
 name: peerless
-description: Use when the user asks whether a change is ready to commit, wants staged or uncommitted changes reviewed by another assistant, asks Codex or Gemini or Claude for a second opinion, wants two assistants to check something independently, wants another assistant to plan or build, or says "continue the Peerless task".
+description: Use when the user wants to ask another assistant something, let assistants discuss, or have long files read by one, asks whether a change is ready to commit, wants staged or uncommitted changes reviewed by another assistant, asks Codex or Gemini or Claude for a second opinion, wants two assistants to check something independently, wants another assistant to plan or build, or says "continue the Peerless task".
 ---
 
 # Peerless
@@ -15,7 +15,10 @@ If the tools `change_status`, `task`, `delegate` and `review_project` from the `
 |---|---|
 | "Is this ready to commit?" | `change_status`, or `peerless status` |
 | "Review only what I staged" | `review_project` with `scope="staged"`, or `peerless review` |
-| "Ask Codex and Gemini" | the same, with `participation="both"` |
+| "Ask Codex about this", "what does Gemini think?" | `talk(text=..., to=...)`, one call. Give only the files it needs |
+| "Let them discuss it" | `talk(..., to="both", discuss=true)` |
+| "Go through these long files or logs" | do not open them yourself: `talk(..., to="codex", files=[...], read=true)` |
+| "Let both review it" | the same, with `participation="both"` |
 | "Which findings still apply?" | `change_status`, then `peerless recheck` for the open ones |
 | "Run my checks on what is staged" | `task(action="check")`, or `peerless test` |
 | "I doubt point two" | `task(action="challenge", id=...)`: show the preview, confirm only after a yes |

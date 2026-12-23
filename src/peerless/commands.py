@@ -1,7 +1,7 @@
 """Commands for people at a terminal. Each one is a thin layer over the same functions the assistants and viewer use."""
 import json, os, re, sys, time
 from pathlib import Path
-from . import checks, decision, more, progress as rounds, savings, show, track, work
+from . import checks, decision, more, progress as rounds, savings, show, talk, track, work
 from .evidence import PROVIDERS, Refused, preferences, root_of, scrub
 from .journal import Journal
 
@@ -70,7 +70,8 @@ def add(sub):
     x = cmd('decide', 'Set a finding aside, reopen it, or join two', False); x.add_argument('id'); x.add_argument('decision', choices=['reject', 'accept-risk', 'reopen', 'same-as']); x.add_argument('other', nargs='?', default=''); x.add_argument('--reason', default=''); x.add_argument('--root', dest='root', default='.')
     x = cmd('waive', 'Accept this exact version without the missing review. Always shown as waived'); x.add_argument('--reason', required=True); scope(x)
     work.add(sub, cmd, scope, people); more.add(sub, cmd, scope, people)
-    x = cmd('demo', 'Offline example: a bug that only the staged version has. No account, no network', False); x.add_argument('--with', dest='reviewers', default='', metavar='NAMES', help='send this small example to real assistants. Shows what would be sent first'); x.add_argument('--yes', action='store_true'); x.add_argument('--wrong-fix', action='store_true', help='stage a fix that does not work'); x.add_argument('--pause', action='store_true', help='wait for Enter after each step'); x.add_argument('--live', action='store_true', help='watch it in the local page'); x.add_argument('--no-open', action='store_true')
+    talk.add(cmd)
+    x = cmd('demo', 'Offline example: three assistants talk about one small bug. No account, no network', False); x.add_argument('--staged', action='store_true', help='the longer example: a bug that only the staged version has'); x.add_argument('--with', dest='reviewers', default='', metavar='NAMES', help='send this small example to real assistants. Shows what would be sent first'); x.add_argument('--yes', action='store_true'); x.add_argument('--wrong-fix', action='store_true', help='stage a fix that does not work'); x.add_argument('--pause', action='store_true', help='wait for Enter after each step'); x.add_argument('--live', action='store_true', help='watch it in the local page'); x.add_argument('--no-open', action='store_true')
     x = cmd('allow', 'Let reviews read a path that is withheld because of its name, such as accounts/', False); x.add_argument('path', nargs='?', default=''); x.add_argument('--remove', action='store_true'); x.add_argument('--root', dest='root', default='.')
     x = cmd('tasks', 'List, switch, label, close or delete tasks of this folder'); x.add_argument('--open', dest='select', default=''); x.add_argument('--new', default=''); x.add_argument('--label', default=''); x.add_argument('--close', default=''); x.add_argument('--delete', default=''); x.add_argument('--dry-run', action='store_true')
 
@@ -181,12 +182,12 @@ def handle(args):
 
 def clear():
     from .engine import Store
-    from .builds import purge
+    from . import builds
     store = Store()
     with store.db() as db:
         for t in ('events', 'runs'): db.execute('DELETE FROM ' + t)
         db.execute('DELETE FROM jobs WHERE lease<?', (time.time(),))
-    purge(store)
+    builds.purge(store); talk.purge(store)
 
 
 def act(args):
@@ -203,6 +204,7 @@ def perform(args, store):
         from . import demo
         if args.live: demo.watch(not args.no_open); return 0
         if args.reviewers: return demo.real(who(args.reviewers), args.yes, confirm)
+        if not (args.staged or args.wrong_fix or args.json): return 0 if demo.chat(print, (lambda: input('\n[Enter] ')) if args.pause else lambda: None) else 1
         d = demo.story('now >= expiry' if args.wrong_fix else demo.GOOD, (lambda *a: None) if args.json else print, (lambda: input('\n[Enter] ')) if args.pause else lambda: None)
         if args.json: print(json.dumps(d, ensure_ascii=False, indent=2))
         return 0 if d['decision'] == ('changes_requested' if args.wrong_fix else 'verified') else 1
@@ -215,6 +217,7 @@ def perform(args, store):
         if not anywhere: raise
         root = None
     log = lambda: Journal(store, root, host() or 'claude')
+    if name == 'talk': return talk.handle(args, store, root, emit, seats, confirm)
     if name in more.VERBS: return more.handle(args, store, root, emit, seats, ids, wait, confirm)
     if name in ('plan', 'build', 'handoff', 'resume', 'live', 'replay', 'note', 'challenge', 'stop', 'trace'): return work.handle(args, store, root, dict(emit=emit, seats=seats, ids=ids, wait=wait, confirm=confirm))
     if name in ('status', 'check'):

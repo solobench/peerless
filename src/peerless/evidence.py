@@ -76,7 +76,7 @@ def pack(x):
 def material(x):
     """The same, for text that goes between the tags of a prompt. Project text that looks like one of those tags stays readable, but cannot end the block."""
     return re.sub(r'<(?=(?:[\s/\u200b-\u200f\u2060\ufeff]|\\[nrt])*(?:%s)\b)'%TAGS,r'\\u003c',pack(x),flags=re.I)
-TAGS='project_material|round_context|round|boundaries|earlier_attempt|request|task|nonce|rules|reply_format|reply_contract|examples?|severity|role|kinds|output'
+TAGS='project_material|conversation|other_answers|question|round_context|round|boundaries|earlier_attempt|request|task|nonce|rules|reply_format|reply_contract|examples?|severity|role|kinds|output'
 class Refused(Exception): pass
 def on_disk(path):
     """The path as the filesystem stores it, so APP, app and differently composed accents are one folder."""

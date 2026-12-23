@@ -1,13 +1,13 @@
 """Builds the local product page into dist/site from the packaged viewer, a real run of the offline example and the files in dist.
 
-    python3 tools/site/build.py [--serve] [--published https://github.com/OWNER/peerless/releases/download/v6.0.3]
+    python3 tools/site/build.py [--serve] [--published https://github.com/OWNER/peerless/releases/download/v6.1.0]
 
 Nothing is uploaded. Without --published no download is offered, because there is none yet."""
 import argparse, hashlib, html, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; WEB = ROOT / 'src/peerless/web'
-OWN = ('site.css', 'story.css', 'story.js', 'waves.js', 'mark.svg')
+OWN = ('site.css', 'chat.js', 'waves.js', 'mark.svg')
 REPO = 'https://github.com/solobench/peerless'; HOME = 'https://solobench.github.io/peerless/'
 KIND = {'macos-arm64': ('Mac with Apple silicon', 1), 'macos-x86_64': ('Mac with Intel', 2), 'py3-none-any.whl': ('Python 3.11 or later', 3)}
 
@@ -16,7 +16,7 @@ def example():
     """The offline example, run now. Every quoted line on the page comes from here."""
     with tempfile.TemporaryDirectory() as t:
         env = {k: v for k, v in os.environ.items() if k in ('PATH', 'LANG', 'TMPDIR')} | dict(HOME=t, PEERLESS_HOME=t + '/h', PEERLESS_STATE=t + '/s', PYTHONPATH=str(ROOT / 'src'), NO_COLOR='1', COLUMNS='80')
-        r = subprocess.run([sys.executable, '-B', '-m', 'peerless', 'demo'], env=env, cwd=t, capture_output=True, text=True, timeout=300)
+        r = subprocess.run([sys.executable, '-B', '-m', 'peerless', 'demo', '--staged'], env=env, cwd=t, capture_output=True, text=True, timeout=300)
     if r.returncode: sys.exit('the example failed:\n' + r.stdout[-800:] + r.stderr[-800:])
     return r.stdout
 

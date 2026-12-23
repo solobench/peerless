@@ -1,6 +1,6 @@
 #!/bin/bash
 # Follow the public instructions with a finished download, in a home folder that has never seen Peerless.
-#   scripts/check_bundle.sh dist/peerless-6.0.3-macos-arm64.tar.gz
+#   scripts/check_bundle.sh dist/peerless-6.1.0-macos-arm64.tar.gz
 set -eu
 FILE="$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"; NAME="$(basename "$FILE" .tar.gz)"
 T="$(mktemp -d "${TMPDIR:-/tmp}/peerless-stranger.XXXXXX")"; T="$(cd "$T" && pwd -P)"; trap 'rm -rf "$T"' EXIT; mkdir "$T/home" "$T/download"
@@ -12,7 +12,8 @@ tar -xzf "$FILE" -C "$T/download"; D="$T/download/$NAME"; (cd "$D" && shasum -a 
 if command -v xattr >/dev/null; then cp -R "$T/download" "$T/browser"; xattr -w com.apple.quarantine "0081;00000000;Browser;" "$T/browser/$NAME/runtime/bin/python"
   for x in "peerless status" install.sh; do run /bin/sh -c "\"$T/browser/$NAME/\"$x" > "$T/b.txt" 2>&1 && no "a copy macOS would block was started"; grep -q "came through a browser" "$T/b.txt" || no "no clear message for a browser download"; done
   [ -z "$(ls -A "$T/home")" ] || no "the refused copy changed something"; rm -rf "$T/browser"; ok "a browser download is explained before anything runs"; fi
-run "$D/peerless" demo > "$T/demo.txt" 2>&1 || { cat "$T/demo.txt"; no "demo without installing"; }; grep -q "exit code 0: verified" "$T/demo.txt" && grep -q SIMULATED "$T/demo.txt" || no "demo result"; ok "demo runs before installing, labelled as simulated"
+run "$D/peerless" demo > "$T/talk.txt" 2>&1 || { cat "$T/talk.txt"; no "demo conversation"; }; grep -q "Codex, disagrees" "$T/talk.txt" && grep -q SIMULATED "$T/talk.txt" || no "demo conversation result"
+run "$D/peerless" demo --staged > "$T/demo.txt" 2>&1 || { cat "$T/demo.txt"; no "demo without installing"; }; grep -q "exit code 0: verified" "$T/demo.txt" && grep -q SIMULATED "$T/demo.txt" || no "demo result"; ok "demo runs before installing, labelled as simulated"
 [ -z "$(ls -A "$T/home")" ] || no "the demo wrote into the home folder: $(ls -A "$T/home")"; ok "the demo left nothing in the home folder"
 run "$D/install.sh" > "$T/i1.txt" || { cat "$T/i1.txt"; no "install"; }; grep -q "is installed" "$T/i1.txt" || no "install message"; ok "installed without any assistant"
 run "$D/install.sh" >/dev/null || no "second install"; ok "installing twice is harmless"; rm -rf "$T/download"

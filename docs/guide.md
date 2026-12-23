@@ -4,6 +4,25 @@ A few words used here. **Staged**: what you chose with `git add`, and what the n
 
 Every command works in a terminal. In Claude Code, Codex and Antigravity you can say the same in plain words. Add `--json` for scripts.
 
+## Ask, discuss, or have files read
+
+In your assistant, say it: "Ask Codex if this is right", "Ask both and let them discuss it", or "Let Codex read these logs and tell me what failed". In Terminal:
+
+```sh
+peerless talk "Do old links stop working at the deadline?" --with codex,gemini --files invites/expiry.py --discuss
+peerless talk "I changed it. Is it right now?" --more
+peerless talk "Which test failed first, and why?" --read --with codex --files report.txt
+peerless talk
+```
+
+The first asks both. They answer alone, then read each other once. When both already say the same, that second round is skipped. The second continues. It sends the conversation and the lines they pointed at, not the whole file. The third lets one assistant read long files for you. The last shows the conversation again and sends nothing.
+
+`--files` takes whole files or parts, such as `app.py:10-80`. A file you name in the question is sent too. All files of one message can be about 45,000 tokens. Lines that look private are hidden, and files such as `.env` or files Git ignores are refused.
+
+**What it saves.** A second assistant always uses tokens of its own. `--read` saves tokens for the assistant you work in, because the files never enter it. It does not make the total smaller: each message also carries what the other assistant's own program adds, in our test about 4,400 tokens for Codex and 12,600 for Gemini. Below about 3,000 tokens of files it refuses, because reading them directly costs less.
+
+An answer is an opinion, not a check. `peerless status` does not change because of it. Cited lines are looked up in your files before you see them, and lines the assistant was never shown are removed.
+
 ## Stop an unreviewed commit
 
 ```sh

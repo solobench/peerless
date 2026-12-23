@@ -4,6 +4,12 @@
 
 `demo`, `status`, `check`, `test`, `findings`, `settle`, `trace`, `receipt`, `live`, `replay` and `setup` make no network request. Two options do: `setup --probe` asks that assistant's program whether it is signed in, and `demo --with` sends the sample project to the assistant you name. What sends something from your project is `review`, `recheck`, `challenge`, `ask`, `followup`, `plan review`, `build start` and `build inspect`, and the same actions in the local page or from your assistant. Peerless has no server, no account and no usage statistics.
 
+## When you ask a question
+
+`peerless talk` sends your question, the files or lines you name, up to eight earlier messages of the same conversation, and a few lines around those already pointed at. In Terminal it shows the files and the size first and waits for a yes. Inside an assistant, asking is your yes, and the assistant may choose which files the question needs. In a discussion each one also gets the other's answer.
+
+Conversations are stored on this Mac, readable by your user only, with recognised secrets replaced. `peerless forget` deletes those of a folder.
+
 ## When you do ask
 
 In a terminal you see this first, and it waits for your yes:

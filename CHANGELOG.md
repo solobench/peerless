@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.1.0
+
+**Your assistants can talk now.** Until this version they could only review: each one filled in a fixed form. Now you can ask a plain question and get a plain answer.
+
+- `peerless talk "your question" --with codex,gemini` asks one or both. With `--discuss` they answer first, each alone, and then answer each other. If they already agree, that second round is skipped and costs nothing. `--more` continues. Inside an assistant, just say "ask Codex and Gemini, and let them discuss it".
+- `--read` lets another assistant read long files. Yours gets a short answer with the exact lines and never loads the files. When the files are so short that this would cost more, nothing is sent and it says so.
+- After each answer it says how many tokens the others used, and after `--read` how many stayed out of your own assistant. A second assistant always uses tokens of its own.
+- A later message carries the conversation and the lines already pointed at, not the files again.
+- An answer is an opinion. It never marks a change as reviewed or checked.
+- `peerless demo` shows a conversation. The longer example about staged files is now `peerless demo --staged`.
+- Conversations are stored on your Mac only, readable by you only. `peerless forget` deletes them, and they expire with the other records.
+
 ## 6.0.3
 
 **Peerless has a new address:** https://github.com/solobench/peerless. The program works as in 6.0.2. Only the addresses in it are new.

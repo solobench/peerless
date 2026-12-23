@@ -107,6 +107,11 @@ def serve(caller):
         from .hosttools import task as go
         return go(s,root,caller,action,id,text,to,scope,connection_id)
     @scoped
+    def talk(root:str,text:str='',to:str='',files:list[str]|None=None,id:str='',discuss:bool=False,read:bool=False)->dict:
+        """Ask another assistant in plain words and get its answer back. to: codex, claude, gemini or both. files: only what the question needs, a.py or a.py:10-80. discuss=true: both answer, then answer each other. read=true: one assistant reads long files for you and returns a short answer with the lines, so do not open them yourself first. id continues a conversation. No text: wait for the answer."""
+        from .talk import go
+        return go(s,root,caller,text,to,files or [],id,discuss,read)
+    @scoped
     def delegate(root:str,action:str,id:str='',text:str='',to:str='',files:list[str]|None=None,confirmed:bool=False)->dict:
         """Plans and builds by another assistant in private copies. plan_status, plan_review (id=path), build (text=request or id=approved plan path, to=builder, files=allowed paths), build_status, build_check, inspect (to=inspector), repair, compare (id=two IDs), apply, undo. Anything that sends or writes returns a preview first. Repeat with confirmed=true only after the user agreed."""
         from .hosttools import delegate as go

@@ -1,6 +1,6 @@
 # What was tested, and how
 
-Version 6.0.3, December 2026. **The live results are from 6.0.0 and were not repeated.** What changed since then, including the rules for when a review is finished, what is sent and what a test may read, was tested offline only. Three kinds of evidence, kept apart:
+Version 6.1.0, December 2026. **The live results are from 6.0.0 and were not repeated.** What changed since then, including the rules for when a review is finished, what is sent and what a test may read, was tested offline only. Three kinds of evidence, kept apart:
 
 - **Live**: real assistants with real accounts, on the small sample project.
 - **Offline**: automatic tests with stand-ins for the assistants. Everything else is real.

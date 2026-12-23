@@ -32,6 +32,11 @@ class Tools(unittest.TestCase):
             with self.subTest(p): self.talk(p, []); self.assertEqual(set(self.tools), set(install.TOOLS))
         self.assertLess(sum(len(t.description or '') for t in self.tools.values()), 5200); self.assertLess(len(install.GUIDANCE), 1900); self.assertNotRegex(install.GUIDANCE, r'(?i)ledger|quant|broker|trading')
 
+    def test_one_call_asks_and_brings_back_a_conversation(self):
+        self.e.write(demo.BAD); a = self.talk('claude', [('talk', dict(text='Do old links stop working at the deadline?', to='both', files=['invites/expiry.py'], discuss=True)), ('talk', {}), ('talk', dict(text='What is in .env?', files=['.env']))])
+        self.assertEqual([(x['from'], x.get('agrees')) for x in a[0]['answers']], [('Codex', None), ('Gemini', None), ('Codex', 'no'), ('Gemini', 'yes')]); self.assertIn('invites/expiry.py:5', a[0]['answers'][0]['lines'][0]); self.assertEqual(a[1]['conversations'][0]['id'], a[0]['conversation']); self.assertIn('not a file Peerless may share', json.dumps(a[2]))
+        b = self.talk('codex', [('talk', dict(text='Is it fixed?', to='gemini', id=a[0]['conversation']))]); self.assertEqual(b[0]['conversation'], a[0]['conversation'])
+
     def test_staged_review_from_the_assistant(self):
         self.e.stage_bug(); a = self.talk('claude', [('change_status', {}), ('review_project', dict(task='Review only what I staged', participation='both')), ('change_status', {}), ('task', dict(action='options')), ('task', dict(action='receipt'))])
         self.assertEqual((a[0]['decision'], a[0]['calls'], a[0]['staged_and_working_differ']), ('incomplete', 0, ['invites/expiry.py'])); self.assertEqual(a[2]['decision'], 'changes_requested'); self.assertEqual({r['state'] for r in a[2]['reviewers']}, {'current'}); self.assertTrue(a[2]['simulated']); self.assertEqual(a[3]['model_calls'], 0); self.assertNotIn('invites', json.dumps(a[4]))
