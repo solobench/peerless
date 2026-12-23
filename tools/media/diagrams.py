@@ -38,18 +38,18 @@ def box(x, y, w, h, tint): return f'<rect x="{x}" y="{y}" width="{w}" height="{h
 def arrow(d): return f'<path d="{d}" fill="none" stroke="{SOFT}" stroke-width="2.4" marker-end="url(#tip)"/>'
 
 
-STEPS = [('1', 'You stage a change', ['git add'], ['The exact version', 'Git will commit'], AMBER),
-         ('2', 'Your tests run on it', ['peerless test'], ['In a private copy, offline', 'Uses 0 tokens'], MINT),
-         ('3', 'Only the relevant part', ['peerless review'], ['Changed lines and the code', 'that uses them'], VIOLET),
-         ('4', 'A fresh AI reviews it', [], ['You choose who. Each one', 'answers alone first'], VIOLET),
-         ('5', 'One clear answer', ['peerless check'], ['For exactly this version,', 'never for an older one'], MINT)]
+STEPS = [('1', 'You ask one AI', ['"Ask Codex too"'], ['In Claude Code, Codex', 'or Gemini'], AMBER),
+         ('2', 'Peerless packs it small', [], ['Only the code that matters,', 'so it takes fewer tokens'], MINT),
+         ('3', 'The other AIs answer', None, ['Each one answers alone first'], VIOLET),
+         ('4', 'They check each other', [], ['When they disagree, each one', 'looks at the other\'s points'], VIOLET),
+         ('5', 'You get one answer', [], ['What they found,', 'and what is still open'], MINT)]
 
 
 def step(x, y, w, h, s):
     n, title, code, lines, tint = s; out = [box(x, y, w, h, tint), f'<circle cx="{x + 38}" cy="{y + 42}" r="17" fill="{tint}"/>', text(x + 38, y + 49, n, 19, '#0d0b16', 700, anchor='middle'), text(x + 66, y + 50, title, 22, INK, 650)]
     top = y + 92
     if code: out.append(text(x + 24, top, code[0], 20, tint, 500, MONO)); top += 34
-    else:
+    elif code is None:
         for i, (name, c) in enumerate((('Claude Code', AMBER), ('Codex', MINT), ('Gemini', VIOLET))):
             left = x + 22 + (0, 130, 212)[i]; wide = (122, 74, 82)[i]
             out.append(f'<rect x="{left}" y="{top - 24}" width="{wide}" height="36" rx="18" fill="{c}" fill-opacity=".16" stroke="{c}" stroke-opacity=".7"/>' + text(left + wide / 2, top + 1, name, 18, INK, 550, anchor='middle'))
@@ -59,12 +59,12 @@ def step(x, y, w, h, s):
 
 def end(x, y, w, h):
     half = (h - 16) / 2
-    bug = box(x, y, w, half, RED) + text(x + 24, y + half / 2 + 7, '✕  Bug: fix and go again', 21, RED, 650)
-    return bug + box(x, y + half + 16, w, half, MINT) + text(x + 24, y + half * 1.5 + 23, '✓  Good: git commit', 21, MINT, 650)
+    bug = box(x, y, w, half, AMBER) + text(x + 24, y + half / 2 + 7, '↻  Fix it and ask again', 21, AMBER, 650)
+    return bug + box(x, y + half + 16, w, half, MINT) + text(x + 24, y + half * 1.5 + 23, '→  Hand over to another AI', 21, MINT, 650)
 
 
 def flow():
-    name = 'How Peerless works: you stage a change, your tests run on exactly that version, the relevant lines go to a fresh AI, and you get one answer. If there is a bug, you fix it and go again.'
+    name = 'How Peerless works: you ask one AI. Peerless sends only the code that matters to the others. Each answers alone first. When they disagree, they check each other. You get one answer, then fix it and ask again, or hand the work to another AI.'
     W, H, y1, y2 = 340, 186, 112, 362; x = [48, 430, 812]
     body = text(48, 68, 'How it works', 34, INK, 680) + ''.join(step(x[i], y1, W, H, STEPS[i]) for i in range(3)) + step(x[2], y2, W, H, STEPS[3]) + step(x[1], y2, W, H, STEPS[4]) + end(x[0], y2, W, H)
     body += arrow(f'M{x[0] + W + 6} {y1 + 93} H{x[1] - 8}') + arrow(f'M{x[1] + W + 6} {y1 + 93} H{x[2] - 8}') + arrow(f'M{x[2] + 170} {y1 + H + 6} V{y2 - 8}') + arrow(f'M{x[2] - 6} {y2 + 93} H{x[1] + W + 8}') + arrow(f'M{x[1] - 6} {y2 + 93} H{x[0] + W + 8}') + arrow(f'M{x[0] + 170} {y2 - 6} V{y1 + H + 8}')
@@ -93,35 +93,43 @@ def tokens():
 MOVE = '<style>.drift{animation:d 14s ease-in-out infinite alternate}.beat{animation:b 3.2s ease-in-out infinite}@keyframes d{to{transform:translateX(-60px)}}@keyframes b{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.drift,.beat{animation:none}}</style>'
 
 
-def screen(x, y, w, h, tint, label, lines, verdict, size):
-    out = f'<rect class="beat" x="{x - 10}" y="{y - 10}" width="{w + 20}" height="{h + 20}" rx="32" fill="{tint}" opacity=".9" filter="url(#blur)"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="22" fill="#0e0c17" stroke="{tint}" stroke-width="2"/>'
-    out += ''.join(f'<circle cx="{x + 30 + i * 22}" cy="{y + 32}" r="6.5" fill="#ffffff" opacity=".22"/>' for i in range(3)) + text(x + w - 26, y + 39, label, size, SOFT, 500, anchor='end') + f'<path d="M{x} {y + 62}H{x + w}" stroke="{LINE}"/>'
-    for i, (l, c) in enumerate(lines): out += text(x + 28, y + 104 + i * 36, l, size + 1, c, 400, MONO)
-    return out + text(x + 28, y + h - 34, verdict, size * 2.1, tint, 750)
+CHAT = [('You', INK, 'Claude, ask Codex and Gemini to check this.'), ('Codex', MINT, 'Expired links still work. That is a bug.'), ('Gemini', VIOLET, 'I found the same bug. It is in line 5.'), ('Claude', AMBER, 'Fixed. Codex, is it gone now?'), ('Codex', MINT, 'Yes, it is gone.')]
+
+
+def chat(x, y, w, gap, size):
+    out = ''
+    for i, (who, c, line) in enumerate(CHAT):
+        top = y + i * gap; wide = len(line) * size * .485 + 44; left = x + w - wide if who == 'You' else x + 62
+        if who != 'You': out += f'<circle cx="{x + 22}" cy="{top + 25}" r="22" fill="{c}"/>' + text(x + 22, top + 33, who[0] if who != 'Claude' else 'Cl', 22 if who != 'Claude' else 19, '#0d0b16', 750, anchor='middle') if who != 'Codex' else f'<circle cx="{x + 22}" cy="{top + 25}" r="22" fill="{c}"/>' + text(x + 22, top + 32, 'Cx', 19, '#0d0b16', 750, anchor='middle')
+        out += text(left + 4 if who != 'You' else x + w - 4, top - 6, who, size * .78, c, 650, anchor='start' if who != 'You' else 'end')
+        out += f'<rect x="{left}" y="{top + 4}" width="{wide:.0f}" height="{size * 2}" rx="{size}" fill="{"#3a3170" if who == "You" else "#1b1728"}" stroke="{c}" stroke-opacity=".5"/>' + text(left + 22, top + 4 + size * 1.33, line, size, INK, 450)
+    return out
 
 
 def hero():
-    name = 'Green on your screen. Broken in your commit. The same test passes on the file you see and fails on the file Git will commit. Peerless catches it.'
-    left = [('$ python3 -m unittest', INK), ('return now < expires', SOFT)]; right = [('$ peerless test', INK), ('return now <= expires', SOFT)]
+    name = 'Your AIs can finally talk. And use fewer tokens. An example conversation: you ask Claude to have Codex and Gemini check something, both find the same problem, Claude fixes it, and Codex confirms. One change in a large file takes 2,832 tokens instead of 24,119.'
     blur = '<defs><filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="26"/></filter></defs>' + MOVE
     drift = lambda w, h, base: f'<g class="drift">{waves(w + 120, h, base, 26)}</g>'
-    body = blur + drift(1200, 760, 560) + text(600, 112, 'Green on your screen.', 78, MINT, 760, anchor='middle') + text(600, 202, 'Broken in your commit.', 78, RED, 760, anchor='middle')
-    body += text(600, 258, 'You forgot one git add. Your AI said it was done. Peerless catches it.', 26, INK, 450, anchor='middle')
-    body += screen(70, 318, 500, 270, MINT, 'What you see', left, '✓ Passed', 21) + screen(630, 318, 500, 270, RED, 'What Git commits', right, '✕ Failed', 21)
-    body += text(600, 668, 'Then Claude Code, Codex or Gemini reviews exactly that version.', 25, INK, 600, anchor='middle') + text(600, 706, 'Free and open source, for Mac', 21, SOFT, anchor='middle')
-    (OUT / 'cover.svg').write_text(page(1200, 750, name, body, 2000))
-    body = blur + drift(560, 1080, 900)
-    for i, (l, c) in enumerate((('Green on', MINT), ('your screen.', MINT), ('Broken in', RED), ('your commit.', RED))): body += text(280, 92 + i * 76, l, 72, c, 760, anchor='middle')
-    for i, l in enumerate(('You forgot one git add. Your AI said', 'it was done. Peerless catches it.')): body += text(280, 384 + i * 36, l, 26, INK, 450, anchor='middle')
-    body += screen(40, 468, 480, 244, MINT, 'What you see', left, '✓ Passed', 21) + screen(40, 752, 480, 244, RED, 'What Git commits', right, '✕ Failed', 21)
-    for i, l in enumerate(('Then Claude Code, Codex or Gemini', 'reviews exactly that version.')): body += text(280, 1050 + i * 34, l, 25, INK, 600, anchor='middle')
-    (OUT / 'cover-phone.svg').write_text(page(560, 1122, name, body, 2000))
+    glow = lambda x, y, w, h, c: f'<rect class="beat" x="{x - 8}" y="{y - 8}" width="{w + 16}" height="{h + 16}" rx="32" fill="{c}" opacity=".6" filter="url(#blur)"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="24" fill="#0e0c17" stroke="{c}" stroke-width="1.6"/>'
+    a, b = [int(v.replace(',', '')) for v in re.search(r'^\| one line in a large file \| ([\d,]+) \| ([\d,]+) \|$', (ROOT / 'docs/capabilities.md').read_text(), re.M | re.I).groups()]
+
+    def meter(x, y, w):
+        full = w - 60; return text(x + 30, y + 50, 'What each AI has to read', 21, SOFT, 500) + text(x + 30, y + 104, 'Whole files', 21, INK) + f'<rect x="{x + 30}" y="{y + 118}" width="{full}" height="26" rx="8" fill="#8a83a6" fill-opacity=".55"/>' + text(x + w - 30, y + 104, f'{a:,}', 21, SOFT, 600, anchor='end') + text(x + 30, y + 190, 'With Peerless', 21, INK, 650) + f'<rect x="{x + 30}" y="{y + 204}" width="{full * b / a:.0f}" height="26" rx="8" fill="url(#wave)"/>' + text(x + w - 30, y + 190, f'{b:,}', 21, INK, 700, anchor='end') + text(x + 30, y + 322, f'{round(100 - 100 * b / a)}%', 84, MINT, 780) + text(x + 226, y + 292, 'fewer', 26, MINT, 650) + text(x + 226, y + 322, 'tokens', 26, MINT, 650) + text(x + 30, y + 366, 'Best measured case: a small', 18, SOFT) + text(x + 30, y + 390, 'change in a large file', 18, SOFT)
+    body = blur + drift(1200, 780, 600) + text(600, 108, 'Your AIs can finally talk.', 76, INK, 760, anchor='middle') + text(600, 194, 'And use fewer tokens.', 76, MINT, 760, anchor='middle')
+    body += text(600, 248, 'Peerless lets Claude Code, Codex and Gemini ask, check and help each other.', 25, INK, 450, anchor='middle')
+    body += glow(56, 296, 690, 424, VIOLET) + chat(86, 338, 630, 78, 23) + glow(776, 296, 368, 424, MINT) + meter(776, 296, 368) + text(600, 764, 'Example conversation. Free and open source, for Mac.', 19, SOFT, anchor='middle')
+    (OUT / 'cover.svg').write_text(page(1200, 790, name, body, 2000)); (ROOT / 'dist').mkdir(exist_ok=True); (ROOT / 'dist/social.svg').write_text(page(1280, 640, name, f'<g transform="translate(156 6) scale(.807)">{body}</g>', 2000))      # the link preview: sips turns it into docs/media/social.png
+    body = blur + drift(560, 1180, 1000)
+    for i, (l, c) in enumerate((('Your AIs can', INK), ('finally talk.', INK), ('And use', MINT), ('fewer tokens.', MINT))): body += text(280, 92 + i * 76, l, 72, c, 760, anchor='middle')
+    for i, l in enumerate(('Claude Code, Codex and Gemini', 'ask, check and help each other.')): body += text(280, 384 + i * 36, l, 26, INK, 450, anchor='middle')
+    body += glow(24, 464, 512, 420, VIOLET) + chat(42, 506, 476, 78, 19.5) + glow(24, 926, 512, 414, MINT) + meter(24, 926, 512) + text(280, 1382, 'Example conversation', 20, SOFT, anchor='middle')
+    (OUT / 'cover-phone.svg').write_text(page(560, 1406, name, body, 2000))
 
 
-CARDS = [('Check', AMBER, ['Test exactly what is staged', 'One clear status', 'Stop a bad commit with a Git hook', 'Proof for each requirement', 'A receipt without your code']),
-         ('Review', VIOLET, ['One AI, or several independently', 'Is the bug really gone?', 'Have one claim double-checked', 'Two AIs disagree? One test decides', 'Ask another AI anything']),
-         ('Build', MINT, ['Another AI builds in a private copy', 'Someone else inspects it', 'You approve the plan first', 'Same tests on every alternative', 'See what changed in a picture']),
-         ('Work together', RED, ['Switch from Claude to Codex mid-task', 'It gets the open problems and next step', 'Watch it live on your Mac', 'Replay what happened', 'Undo a build that was applied'])]
+CARDS = [('Talk', VIOLET, ['Ask another AI without leaving yours', 'Ask two at once', 'Each one answers alone first', 'They check each other\'s points', 'Still no agreement? A test decides']),
+         ('Save tokens', MINT, ['Only the code that matters is sent', 'See the size before you send', 'Second rounds only ask what is open', 'It says when asking again is pointless', 'See how much you sent and saved']),
+         ('Work as a team', AMBER, ['Hand the work from Claude to Codex', 'It knows the next step already', 'One AI builds, another inspects', 'Plan first, build after your yes', 'Compare two solutions']),
+         ('Stay in control', RED, ['Watch the conversation live', 'Replay it later', 'Run your tests, 0 tokens', 'Undo what an AI built', 'Your files stay on your Mac until you ask'])]
 
 
 def features():

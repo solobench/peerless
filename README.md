@@ -1,11 +1,12 @@
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/cover-phone.svg">
-  <img src="docs/media/cover.svg" width="100%" alt="Green on your screen. Broken in your commit. The same test passes on the file you see and fails on the file Git will commit. Peerless catches it.">
+  <img src="docs/media/cover.svg" width="100%" alt="Your AIs can finally talk. And use fewer tokens. An example conversation: you ask Claude to have Codex and Gemini check something, both find the same bug, Claude fixes it, Codex confirms. One change in a large file takes 2,832 tokens instead of 24,119.">
 </picture>
 
 <h1 align="center">Peerless</h1>
 
-<p align="center"><b>Claude Code, Codex and Gemini check each other's work before you commit.</b></p>
+<p align="center"><b>One place where Claude Code, Codex and Gemini talk to each other.</b><br>
+They ask, check and hand over work, and they read only the code that matters.</p>
 
 <p align="center">
 <a href="https://github.com/solobench/peerless/releases/latest"><img src="https://img.shields.io/github/v/release/solobench/peerless?label=release&color=2f6b52&cacheSeconds=600" alt="Latest release"></a>
@@ -14,45 +15,43 @@
 <a href="docs/privacy.md"><img src="https://img.shields.io/badge/telemetry-none-2f6b52" alt="No telemetry"></a>
 </p>
 
-**Try it now.** One minute, no account, nothing installed:
+**See it in one minute.** No account, nothing installed. It is a scripted example, so it uses no tokens:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh -s demo
 ```
 
-<p align="center"><a href="#install"><b>Install</b></a> · <a href="https://solobench.github.io/peerless/">Try it in the browser</a> · <a href="#save-your-credits">Save credits</a> · <a href="#everything-it-can-do">Features</a> · <a href="#what-leaves-your-mac">Privacy</a></p>
+<p align="center"><a href="#install"><b>Install</b></a> · <a href="https://solobench.github.io/peerless/">Try it in the browser</a> · <a href="#fewer-tokens">Fewer tokens</a> · <a href="#what-you-can-do">Features</a> · <a href="#what-leaves-your-mac">Privacy</a></p>
 
-## See it catch one
+## Why
 
-The test is green, but nobody ran `git add` again. `peerless test` shows it, as long as a test covers the bug.
+You use more than one AI. They can't see each other, so **you** are the messenger: copy the code, explain it again, carry the answer back. Every round, each AI reads the same files again, and your limit runs out sooner.
 
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/media/real-test-phone.gif">
-  <img src="docs/media/real-test.gif" width="100%" alt="Terminal: the test passes on the file on screen. Peerless runs the same test on the staged files, and it fails. After git add it passes, and Peerless says that nobody reviewed it yet.">
-</picture>
+With Peerless you stay in the AI you like and say:
 
-<p align="center"><sub>A real run without any AI. Waiting shortened, long output trimmed. <a href="docs/real-test.md">See all of it, or try it yourself</a>.</sub></p>
+> Ask Codex and Gemini what they think of this.
+
+Peerless picks the code that matters, asks them, and brings back one answer.
 
 ## How it works
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/flow-phone.svg">
-  <img src="docs/media/flow.svg" width="100%" alt="You stage a change. Your tests run on exactly that version. The relevant part goes to a fresh AI of your choice. You get one clear answer. If there is a bug, you fix it and go again.">
+  <img src="docs/media/flow.svg" width="100%" alt="You ask one AI. Peerless sends only the code that matters to the others. Each answers alone first. When they disagree, they check each other. You get one answer. Then fix it and ask again, or hand the work to another AI.">
 </picture>
 
-Change the staged code after a review, and the old approval no longer counts. If something could not be sent, or nobody gave an opinion, Peerless does not call it reviewed.
-
-## Save your credits
+## Fewer tokens
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/tokens-phone.svg">
   <img src="docs/media/tokens.svg" width="100%" alt="Estimated tokens for each reviewer. One line in a large file: 24,119 for whole files, 2,832 with Peerless. Three lines in each of three files: 12,550 and 5,152. 40 lines in one file: 9,134 and 4,662.">
 </picture>
 
-- **Running tests, reading the status and watching the live page cost 0 tokens.**
-- **Reviewers get the changed lines and the code that uses them,** not whole files.
-- **You see the size and the model before you spend anything.** In Terminal, Peerless asks first.
-- **It tells you when another round would only repeat the last one.**
+- **Only the code that matters is sent:** the changed lines and what uses them.
+- **You see the size first.** In Terminal, Peerless shows the model and the tokens, then asks.
+- **The next round is only about what is still open.**
+- **It tells you when asking again would only repeat the last answer.**
+- **No new explanation when you switch AI.** `peerless handoff` passes on the open problems and the next step.
 
 The savings are biggest for small edits in large files. **For small files Peerless can send more than the files themselves,** and then it tells you. The numbers are estimates of what is sent, answers not included. [All measurements](docs/capabilities.md#how-much-is-sent)
 
@@ -66,54 +65,38 @@ The savings are biggest for small edits in large files. **For small files Peerle
 
 </details>
 
-## Everything it can do
+## What you can do
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/features-phone.svg">
-  <img src="docs/media/features.svg" width="100%" alt="Check: test exactly what is staged, one clear status, stop a bad commit, proof for each requirement, a receipt without your code. Review: one AI or several independently, check fixes, double-check a claim, settle a disagreement with a test, ask anything. Build: another AI builds in a private copy, someone else inspects it, plans, comparing solutions and pictures. Work together: switch assistants, watch live, replay.">
+  <img src="docs/media/features.svg" width="100%" alt="Talk: ask another AI or two at once, each answers alone first, they check each other, a test decides. Save tokens: only the code that matters, size shown first, short second rounds, see your savings. Work as a team: hand over, build and inspect, plan, compare. Stay in control: watch live, replay, run tests, undo.">
 </picture>
 
 <details>
-<summary><b>The features with their commands</b></summary>
+<summary><b>The commands</b></summary>
 
-**Check**
-
-| Feature | What you get | Command |
+| | What you can do | In Terminal |
 | --- | --- | --- |
-| Test what is staged | Your tests on a private copy, without network | `peerless test` |
-| One clear status | What is tested, reviewed and still open | `peerless status` |
-| Stop a bad commit | An exit code for scripts and [your Git hook](docs/guide.md#stop-an-unreviewed-commit) | `peerless check` |
-| Requirements and proof | Which proof each requirement has | `peerless trace` |
-| A receipt | Shows which version was reviewed, without your code | `peerless receipt` |
-
-**Review**
-
-| Feature | What you get | Command |
-| --- | --- | --- |
-| Independent review | One or more AIs, each answers alone first | `peerless review` |
-| Follow the findings | What still happens, what was fixed, what came back | `peerless findings` |
-| Check a fix | Is the earlier problem really gone? | `peerless recheck` |
-| Doubt a claim | Someone else checks one finding | `peerless challenge` |
-| Settle a disagreement | Two AIs disagree, one test decides. [See it in 55 seconds](docs/disagreement.md) | `peerless settle` |
-| Ask anything | A question about your project, answered by another AI | `peerless ask` |
-
-**Build**
-
-| Feature | What you get | Command |
-| --- | --- | --- |
-| Let another AI build | In a private copy, inspected by someone else, applied when you say so | `peerless build` |
-| Plan first | A plan that is reviewed and approved word for word | `peerless plan` |
-| Compare solutions | The same tests on each alternative | `peerless compare` |
-| Compare pictures | Which regions of two screenshots or film frames changed | `peerless visual` |
-
-**Work together**
-
-| Feature | What you get | Command |
-| --- | --- | --- |
-| Switch assistants | Continue in another one, with open findings and the next step | `peerless handoff` |
-| Pick up later | Resume a task where it stopped | `peerless resume` |
-| Watch it live | A private page on your Mac | `peerless live` |
-| Play it back | See what happened, step by step | `peerless replay` |
+| **Talk** | Ask another AI about your project | `peerless ask` |
+| | Have your change reviewed by one or more AIs | `peerless review` |
+| | Ask if an earlier problem is really gone | `peerless recheck` |
+| | Have one claim checked by someone else | `peerless challenge` |
+| | Let a test decide when two AIs disagree. [See it in 55 seconds](docs/disagreement.md) | `peerless settle` |
+| **Save tokens** | See the size and the model before you send | `peerless preview` |
+| | Compare ways to ask before you spend anything | `peerless options` |
+| | See what was sent, compared with whole files | `peerless savings` |
+| | Set your own limits | `peerless allowance` |
+| **Work as a team** | Continue in another AI, with the open problems and the next step | `peerless handoff` |
+| | Pick up a task where it stopped | `peerless resume` |
+| | Let one AI build in a private copy and another inspect it | `peerless build` |
+| | Agree on a plan first | `peerless plan` |
+| | Compare solutions with the same tests | `peerless compare` |
+| | Compare two screenshots or film frames | `peerless visual` |
+| **Stay in control** | Watch everything on a private page | `peerless live` |
+| | Play it back later | `peerless replay` |
+| | See every problem and what happened to it | `peerless findings` |
+| | Run your tests on what Git will commit | `peerless test` |
+| | Stop a commit that is not checked, with [a Git hook](docs/guide.md#stop-an-unreviewed-commit) | `peerless check` |
 
 </details>
 
@@ -122,9 +105,9 @@ The savings are biggest for small edits in large files. **For small files Peerle
 <a href="https://solobench.github.io/peerless/"><img src="docs/media/page.png" width="100%" alt="The Peerless page in the browser. Scripted example with simulated reviewers."></a>
 <p align="center"><sub>The live page. This is a scripted example with simulated reviewers. <a href="https://solobench.github.io/peerless/">Click around in it</a>.</sub></p>
 
-## A real review
+## Does it work with real AIs?
 
-We gave the real Codex and Gemini a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. **Both found it in 39 seconds**, each without seeing the other's answer. This is what Peerless 6.0.2 printed:
+We asked the real Codex and Gemini to look at a small sample project with one planted bug: an invitation that expires at 10 still opens at exactly 10. **Both found it in 39 seconds**, each without seeing the other's answer. This is what Peerless 6.0.2 brought back:
 
 ```console
 STOP  Changes requested
@@ -144,7 +127,7 @@ Staged and working files differ: invites/expiry.py. This is about what is staged
 curl -fsSL https://raw.githubusercontent.com/solobench/peerless/main/get.sh | sh
 ```
 
-**This also connects the assistants it finds.** For each one it adds the connection, a short instruction, session hooks, and permission for its review tools to run, and it lists the settings files it changed. **Only want the tests?** End the line with `sh -s no-hosts`, and your assistants stay as they are.
+**This also connects the assistants it finds.** For each one it adds the connection, a short instruction, session hooks, and permission for its review tools to run, and it lists the settings files it changed. **Only want the Terminal commands?** End the line with `sh -s no-hosts`, and your assistants stay as they are.
 
 [Read the script](get.sh) · [What it changes](docs/install.md#what-the-installer-changes) · [Remove it](docs/install.md#remove) · [Other ways to install](docs/install.md#one-line) · [Update or roll back](docs/install.md#update-and-go-back)
 
@@ -162,9 +145,13 @@ Peerless is not signed by Apple, and macOS blocks such programs when they come t
 
 ## First use
 
-**In your assistant:** restart it after installing, then just ask:
+**In your AI:** restart it after installing, then just say it in your own words:
+
+> Ask Codex if this function can be simpler.
 
 > Ask Codex and Gemini to review what I staged.
+
+> Hand this task over to Codex.
 
 **In Terminal,** inside your own Git project:
 
@@ -189,6 +176,22 @@ peerless check
 - **Inside an assistant, asking is your yes.** When you ask for a review there, no second question comes.
 - **What it costs:** Peerless is free. A review uses the plan you already have with that provider, and that provider's rules apply. For the sample above, Peerless estimated about 2,400 tokens sent to each reviewer, answers not included. A real change can take more. [How much is sent](docs/capabilities.md#how-much-is-sent)
 - **Secrets:** recognised ones are replaced, but a filter can miss things. [Exactly what is sent](docs/privacy.md)
+
+## Also inside: the test you forgot
+
+Your AI fixed the bug, but the fix was never added to Git, so the old code gets saved. `peerless test` runs your tests on what Git will really save, without any AI.
+
+<details>
+<summary><b>Watch it happen</b></summary>
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/media/real-test-phone.gif">
+  <img src="docs/media/real-test.gif" width="100%" alt="Terminal: the test passes on the file on screen. Peerless runs the same test on the staged files, and it fails. After git add it passes, and Peerless says that nobody reviewed it yet.">
+</picture>
+
+<p align="center"><sub>A real run without any AI. Waiting shortened, long output trimmed. <a href="docs/real-test.md">See all of it, or try it yourself</a>.</sub></p>
+
+</details>
 
 ## Good to know
 
