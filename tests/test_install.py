@@ -20,6 +20,40 @@ class Base(unittest.TestCase):
         return h
 
 
+class Rewritten(Base):
+    """What an update meets on a computer in use: entries of the version before, and files an assistant has written again."""
+    def codex(self, h, text, enable=True): return install.transform(h, install.FILES['codex'], text.encode(), enable)
+    def again(self, h):
+        """The way the Codex app writes the file: same meaning, no comments, lists on several lines."""
+        text = self.codex(h, 'model = "own"\n').decode(); text = ''.join(l + '\n' for l in text.splitlines() if not l.startswith('#')).replace('args = ["serve", "codex"]', 'args = [\n    "serve",\n    "codex",\n]').replace('approval_mode = "approve"\n', 'approval_mode = "approve"\n\n')
+        return text + '[desktop]\nmode = "STEPS"\nrows = [\n  [1, 2],\n]\n'
+
+    def test_an_update_knows_what_every_earlier_version_wrote_for_gemini(self):
+        h = self.home(); rel = install.FILES['antigravity']; want = install.entry(h, 'antigravity')
+        for tools in (install.LEGACY, install.TOOLS_5, [k for k in install.TOOLS if k != 'talk'], install.TOOLS):
+            old = json.dumps(dict(mcpServers=dict(peerless=want | dict(tools={k: dict(eager=True) for k in tools}), other=dict(command='x')))).encode()
+            self.assertEqual(json.loads(install.transform(h, rel, old, True))['mcpServers'], dict(peerless=want, other=dict(command='x'))); self.assertEqual(json.loads(install.transform(h, rel, old, False))['mcpServers'], dict(other=dict(command='x')))
+        for strange in (want | dict(command='/tmp/other'), want | dict(args=['serve', 'x']), want | dict(tools=dict(task=dict(eager=False))), want | dict(env=dict(A='1')), want | dict(tools=[]), 'x'):
+            with self.assertRaises(Refused): install.transform(h, rel, json.dumps(dict(mcpServers=dict(peerless=strange))).encode(), True)
+
+    def test_a_codex_file_without_our_comments_is_still_ours(self):
+        import tomllib
+        h = self.home(); text = self.again(h); self.assertNotIn('#', text); self.assertIn('peerless', tomllib.loads(text)['mcp_servers'])
+        self.assertEqual(self.codex(h, text).decode(), text); own = text.replace('[desktop]', '[mcp_servers.peerless.tools.talk]\napproval_mode = "approve"\n\n[desktop]').replace('tool_timeout_sec = 240', 'tool_timeout_sec = 300'); self.assertEqual(self.codex(h, own).decode(), own)
+        for x in (text, own): self.assertEqual(tomllib.loads(self.codex(h, x, False).decode()), dict(model='own', desktop=dict(mode='STEPS', rows=[[1, 2]])))
+        self.assertIsNone(self.codex(h, text[text.index('[mcp'):text.index('[desktop]')], False))
+
+    def test_a_choice_made_inside_our_codex_part_survives_an_update(self):
+        import tomllib
+        h = self.home(); text = self.codex(h, 'model = "own"\n').decode(); own = text.replace('# <<< Peerless', '[mcp_servers.peerless.tools.talk]\napproval_mode = "approve"\n# <<< Peerless'); self.assertNotEqual(own, text)
+        self.assertEqual(self.codex(h, own).decode(), own); left = self.codex(h, own, False).decode(); self.assertEqual(tomllib.loads(left), dict(model='own')); self.assertNotIn('Peerless', left)
+
+    def test_someone_elses_codex_server_with_our_name_is_left_alone(self):
+        h = self.home(); text = '[mcp_servers.peerless]\ncommand = "/tmp/other"\nargs = ["serve", "codex"]\n'
+        with self.assertRaises(Refused) as e: self.codex(h, text)
+        self.assertIn('name collision', str(e.exception)); self.assertEqual(self.codex(h, text, False).decode(), text)
+
+
 class Stopped(Base):
     def setUp(self):
         super().setUp(); self.h = self.home(versions=('4.8.0', '4.9.0', __version__)); self.b = self.h / '.peerless'

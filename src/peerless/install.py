@@ -116,6 +116,19 @@ def section(text,content,enable,kind='md',prepend=False):
     if not enable:return text
     if prepend:return block+text
     return text+('' if not text or text.endswith('\n') else '\n')+block
+def rewritten(data,block,command,args,enable):
+    """The Codex app writes its file again: our comments go, or an approval is added inside our part. None: nothing special here."""
+    mine=tomllib.loads(data).get('mcp_servers',{}).get('peerless')
+    if mine is None or block in data:return None
+    if not isinstance(mine,dict) or mine.get('command')!=command or mine.get('args')!=args:
+        if enable:raise Refused('peerless name collision')
+        return data
+    if enable:return data          # it is connected, and what was chosen there stays
+    rest=re.sub(r'(?ms)^\[mcp_servers\.peerless(?:\.[^\]\n]*)?\][^\n]*\n.*?(?=^\[[^\n]*\][ \t]*(?:#[^\n]*)?$|^# <<< Peerless|\Z)','',data)
+    rest=re.sub(r'(?m)^# (?:>>>|<<<) Peerless\n','',rest);want=tomllib.loads(data);want['mcp_servers'].pop('peerless')
+    if not want['mcp_servers']:want.pop('mcp_servers')
+    if tomllib.loads(rest)!=want:raise Refused('managed block changed externally')
+    return rest if rest.strip() else ''
 def legacy_routing(before):
     return json.loads(before)==dict(ceiling='xhigh',targets=dict(quick='medium',standard='high',deep='xhigh',council='high'),codex_fallback=None)
 def transform(h,rel,before,enable,legacy=False):
@@ -174,7 +187,8 @@ def transform(h,rel,before,enable,legacy=False):
         extended=content.replace('tool_timeout_sec = 60','tool_timeout_sec = 240')
         old,new=(extended,content) if back else (content,extended)
         data=data.replace(section('',old,True,'toml'),section('',new,True,'toml'))
-        data=section(data,new,enable,'toml')
+        kept=rewritten(data,section('',new,True,'toml'),obj['command'],obj['args'],enable)
+        data=section(data,new,enable,'toml') if kept is None else kept
         tomllib.loads(data)
     elif rel.endswith('.md'):
         for old in earlier(data):data=data.replace(section('',old,True),section('',GUIDANCE,True))
@@ -194,7 +208,10 @@ def transform(h,rel,before,enable,legacy=False):
             p='claude' if rel==FILES['claude'] else 'antigravity'
             servers=obj.setdefault('mcpServers',{});desired=entry(h,p)
             old=desired if p=='claude' else desired|dict(tools={k:dict(eager=True) for k in LEGACY})
-            if 'peerless' in servers and servers['peerless'] not in (desired,old,*(desired|dict(tools={k:dict(eager=True) for k in v}) for v in (TOOLS_5,TOOLS_5[:-1]))):raise Refused('peerless name collision')
+            found=servers.get('peerless',desired);listed=found.get('tools') if isinstance(found,dict) else None
+            # Every version lists other tools for Antigravity. The program decides whose entry it is, not the list.
+            ours=found==desired or p=='antigravity' and isinstance(listed,dict) and all(v==dict(eager=True) for v in listed.values()) and found==desired|dict(tools=listed)
+            if not ours:raise Refused('peerless name collision')
             if enable:servers['peerless']=old if legacy else desired
             else:servers.pop('peerless',None)
             if not servers:obj.pop('mcpServers',None)

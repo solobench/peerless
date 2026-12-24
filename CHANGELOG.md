@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.1.1
+
+**Updating from 6.0 works again.** The update to 6.1.0 stopped with "peerless name collision" when Antigravity (Gemini) was connected. The older version stayed in place and working. New installs were not affected.
+
+- An update also stopped when the Codex app had written its settings file again without our comment lines, or when a Peerless tool had been approved there. Both are recognised now, and what you chose in that file stays.
+- Uninstalling removes our part from such a file too, and nothing else. An entry of another program with the same name is left alone.
+
 ## 6.1.0
 
 **Your assistants can talk now.** Until this version they could only review: each one filled in a fixed form. Now you can ask a plain question and get a plain answer.
