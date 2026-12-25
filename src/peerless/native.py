@@ -123,7 +123,7 @@ def principal(p,state):
             if auth and peers.login(p,peers.environment(d),d)=='subscription login':return auth
         if p=='antigravity':
             args,env,work=peers.sandbox(p,d)
-            out=sp.run(args+['login','--status'],cwd=work,env=env,stdin=sp.DEVNULL,capture_output=True,timeout=10)
+            out=sp.run(args+['login','--status'],cwd=work,env=env,stdin=sp.DEVNULL,capture_output=True,timeout=peers.START)
             found=re.search(rb'Signed in as ([^\s@]+@[^\s@]+) \(Google OAuth\)',out.stdout+out.stderr)
             if out.returncode==0 and found:return digest(found[1].lower())
     raise Refused('unable to confirm current provider account')

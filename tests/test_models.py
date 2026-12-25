@@ -105,6 +105,17 @@ class Newest(unittest.TestCase):
         routing.enforce('codex', c['model'], c['effort'], entry, 'Review the architecture', c['target_effort'], None, c['tier'])
         with self.assertRaises(routing.Refused): routing.enforce('codex', 'gpt-6.3-astra', 'high', entry, 'Review the architecture', 'high', None, 'complex')
 
+    def test_a_slow_first_start_is_not_a_missing_program(self):
+        from unittest.mock import patch
+        from peerless import peers, registry
+        with tempfile.TemporaryDirectory() as d:
+            h = P(d).resolve(); slow = h / 'claude'; slow.write_text('#!/bin/sh\nsleep 7\necho "2.1.400 (Claude Code)"\n'); slow.chmod(0o755); state = h / 'state'; state.mkdir(mode=0o700)
+            with patch.object(peers, 'binary', return_value=slow):
+                self.assertEqual(registry.version('claude', h), '2.1.400')
+                with patch.object(peers, 'START', 0.2): said = registry.read(state, providers=['claude'])['claude']['error']
+                self.assertIn('did not answer in time', said); self.assertNotIn('absent', said)
+            with patch.object(peers, 'binary', return_value=h / 'nothing'): self.assertIn('CLI absent', registry.read(state, providers=['claude'])['claude']['error'])
+
     def test_the_newest_claude_program_is_asked(self):
         from unittest.mock import patch
         from peerless import peers

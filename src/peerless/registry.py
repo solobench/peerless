@@ -14,7 +14,7 @@ SOURCES = dict(codex='app-server model/list',claude='Claude Code stream initiali
 def version(p, cwd):
     try:
         r=sp.run([peers.binary(p),'--version'],env=peers.environment(cwd),cwd=cwd,
-                 timeout=6,capture_output=True,text=True,check=True)
+                 timeout=peers.START,capture_output=True,text=True,check=True)
         return re.search(r'\b\d+\.\d+\.\d+(?:[-.][\w.-]+)?',r.stdout+r.stderr)[0]
     except (OSError,sp.SubprocessError,TypeError):
         return None
@@ -66,7 +66,7 @@ def rpc(p,d):
               '--input-format','stream-json','--output-format','stream-json']
     child=sp.Popen(prefix+args,cwd=work,env=env,stdin=sp.PIPE,stdout=sp.PIPE,
                    stderr=sp.DEVNULL,start_new_session=True)
-    deadline=time.monotonic()+18
+    deadline=time.monotonic()+peers.START
     buf=b''
     def send(packet):
         child.stdin.write((pack(packet)+'\n').encode());child.stdin.flush()
@@ -110,7 +110,7 @@ def fetch(p):
         auth=peers.login(p,env,d)
         if auth.startswith('blocked'):raise Refused(auth)
         if p=='antigravity':
-            r=sp.run([peers.binary(p),'models'],cwd=d,env=env,timeout=18,capture_output=True,text=True)
+            r=sp.run([peers.binary(p),'models'],cwd=d,env=env,timeout=peers.START,capture_output=True,text=True)
             if r.returncode:raise Refused(peers.classify(r.stderr))
             rows=r.stdout.splitlines()
         else:rows=rpc(p,d)
@@ -143,7 +143,7 @@ def read(state=STATE,refresh=False,providers=PROVIDERS,rejected=None):
                 continue
             entry=dict(version=v,source=SOURCES[p],checked=time.time(),models={})
             try:
-                if not v:raise Refused('blocked: CLI absent or version unknown')
+                if not v:raise Refused('blocked: the program did not answer in time, the computer may be busy. Try again' if peers.runnable(Path(peers.binary(p))) else 'blocked: CLI absent or version unknown')
                 entry['models']=fetch(p)
                 if rejected and rejected[0]==p=='antigravity':
                     from .evidence import model_table
@@ -171,7 +171,7 @@ def authorization(p):
     from .evidence import digest
     try:
         with tempfile.TemporaryDirectory(dir=STATE) as name:
-            result=sp.run([peers.binary(p),'auth','status','--json'],cwd=name,env=peers.environment(Path(name)),capture_output=True,timeout=8,check=True)
+            result=sp.run([peers.binary(p),'auth','status','--json'],cwd=name,env=peers.environment(Path(name)),capture_output=True,timeout=peers.START,check=True)
             record=json.loads(result.stdout)
             if record.get('authMethod')=='claude.ai' and record.get('email'):
                 return digest(pack([record['email'],record.get('orgId'),record.get('subscriptionType')]))

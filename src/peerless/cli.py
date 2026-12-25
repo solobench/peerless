@@ -28,7 +28,7 @@ def doctor(include_models=False,refresh=False):
         for p in PROVIDERS:
             try:
                 exe=peers.binary(p)
-                version=sp.run([exe,'--version'],cwd=tmp,env=env,capture_output=True,text=True,timeout=8).stdout.strip()
+                version=sp.run([exe,'--version'],cwd=tmp,env=env,capture_output=True,text=True,timeout=peers.START).stdout.strip()
                 result[p]=dict(executable=str(exe),version=clean(version,70),premium=selected[p],catalog_error=catalog[p].get('error'),models=len(catalog[p]['models']),auth=peers.login(p,env,tmp),
                                registration=install.registered(HOME,p),enabled=p not in config()['disabled'])
             except Exception as e:result[p]=dict(blocked=type(e).__name__)

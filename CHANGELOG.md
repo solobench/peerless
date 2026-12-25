@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.2.1
+
+**A slow first start no longer looks like a missing program.** On a busy Mac the first start of Claude Code took 15 seconds. Peerless waited 6, and said once that Claude was missing. Now it waits up to 30 seconds, for all three programs. If that is not enough, it says that the program did not answer in time.
+
 ## 6.2.0
 
 **The newest models, without waiting for a Peerless update.** The versions of the Codex and Gemini models were written into Peerless. Now it asks each program what it offers and uses the newest of each kind.

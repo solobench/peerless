@@ -150,6 +150,7 @@ def _version_key(d):
     return tuple(int(x) if x.isdigit() else 0 for x in re.split(r'[.v]',d.parent.name) if x)
 def search_dirs():
     return [HOME/x if not x.startswith('/') else P(x) for x in SEARCH]+sorted(HOME.glob('.nvm/versions/node/*/bin'),key=_version_key,reverse=True)
+START=30          # seconds a program may take to answer. Its first start on a busy computer took 15
 def runnable(f):return f.is_file() and os.access(f,os.X_OK)
 def binary(p):
     """Provider CLI path: PEERLESS_<NAME>_BIN, then bin_dir / PEERLESS_BIN_DIR, then common install folders."""
@@ -228,7 +229,7 @@ def environment(tmp):
 def signin(p,env,d):
     """(usable, what the program says for certain, else ''). Codex and Claude answer this themselves, without a model call."""
     args=['login','status'] if p=='codex' else ['auth','status','--json']
-    proc=sp.run([binary(p),*args],cwd=d,env=env,capture_output=True,text=True,timeout=10)
+    proc=sp.run([binary(p),*args],cwd=d,env=env,capture_output=True,text=True,timeout=START)
     if p=='codex':
         said=(proc.stdout+proc.stderr).lower()
         return not proc.returncode and 'logged in using chatgpt' in said, 'signed out' if 'not logged in' in said else 'signed in with an API key' if 'api key' in said else ''
