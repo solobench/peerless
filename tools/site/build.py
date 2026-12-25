@@ -29,6 +29,8 @@ def one(pattern, text, what):
 
 def files(base):
     dist = ROOT / 'dist'; sums = dict(reversed(l.split()) for l in (dist / 'SHA256SUMS').read_text().splitlines()) if (dist / 'SHA256SUMS').is_file() else {}; out = []
+    sys.path.insert(0, str(ROOT / 'src')); from peerless import __version__
+    sums = {k: v for k, v in sums.items() if re.match(r'peerless(?:_mcp)?-' + re.escape(__version__) + '-', k)}          # older builds stay in the folder, and are not in this release
     for name, digest in sums.items():
         label = next(((l, n) for k, (l, n) in KIND.items() if k in name), None); f = dist / name
         if not label or not f.is_file(): continue
