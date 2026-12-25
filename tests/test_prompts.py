@@ -49,7 +49,8 @@ class Prompts(unittest.TestCase):
 
 class LeanFraming(unittest.TestCase):
     def build(self, p, lean):
-        c = config() | {'lean_framing': lean}
+        from test_adaptive import chosen
+        c = config() | {'lean_framing': lean, 'models': chosen()}
         with tempfile.TemporaryDirectory() as td, patch.object(registry, 'read', return_value=catalog()):
             args, env, work, msg = peers.command(p, c, Path(td).resolve(), 'harmless')
             files = sorted(x.name for x in Path(td).iterdir())

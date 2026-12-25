@@ -7,7 +7,7 @@ from . import peers
 
 ORDER = ('minimal','low','medium','high','xhigh','max','ultra')
 VALID = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:+-]{0,99}')
-TTL = 86400
+TTL = 21600          # a new model is noticed within six hours, or at once when the program was updated
 SOURCES = dict(codex='app-server model/list',claude='Claude Code stream initialize models',
                antigravity='agy models')
 
@@ -32,7 +32,10 @@ def parse(p,rows):
         if hidden:item['restriction']='hidden by provider'
     for row in rows:
         if p=='codex':
-            add(row.get('model') or row['id'],[v.get('reasoningEffort') for v in row.get('supportedReasoningEfforts',[])],hidden=row.get('hidden',False))
+            ends=(row.get('upgradeInfo') or {}).get('retirementAt')
+            over=type(ends) in (int,float) and ends<=time.time()
+            add(row.get('model') or row['id'],[v.get('reasoningEffort') for v in row.get('supportedReasoningEfforts',[])],hidden=row.get('hidden',False),reason='retired by the provider' if over else None)
+            if re.search(r'\bmost (?:capable|powerful|intelligent|advanced)\b',str(row.get('description') or ''),re.I) and (row.get('model') or row['id']) in entries:entries[row.get('model') or row['id']]['top']=True
         elif p=='claude':
             key=row.get('value','')
             model=row.get('resolvedModel') or (key if key.startswith('claude-') else None)
@@ -117,11 +120,11 @@ def simulated():
     """Model names for the offline example. No provider program is asked."""
     from . import routing
     out={p:dict(version='simulated',models={}) for p in PROVIDERS}
-    for m in routing.CODEX.values():out['codex']['models'][m]=dict(id=m,efforts=list(routing.SAFE))
-    for alias,version in (('opus','5-5'),('sonnet','5-5'),('haiku','5-5')):
+    for name,version in zip(routing.CODEX.values(),('6','6.2','6.3')):m=name if '-' in name else f'gpt-{version}-{name}';out['codex']['models'][m]=dict(id=m,efforts=list(routing.SAFE))
+    for alias,version in (('opus','5-6'),('sonnet','5-6'),('haiku','5-5')):
         m=f'claude-{alias}-{version}';out['claude']['models'][m]=dict(id=m,efforts=list(routing.SAFE),aliases=[alias])
-    for family in ('neon','hydrogen'):
-        for level in routing.SAFE:m=f'gemini-4-{family}-{level}';out['antigravity']['models'][m]=dict(id=m,efforts=[level])
+    for family in routing.GEMINI_NAMES:
+        for level in routing.SAFE:m=f'{routing.GEMINI_PREFIX}-4-{family}-{level}';out['antigravity']['models'][m]=dict(id=m,efforts=[level])
     return out
 def read(state=STATE,refresh=False,providers=PROVIDERS,rejected=None):
     if (state/'SIMULATION').is_file():return {p:v for p,v in simulated().items() if p in providers}
@@ -144,7 +147,7 @@ def read(state=STATE,refresh=False,providers=PROVIDERS,rejected=None):
                 entry['models']=fetch(p)
                 if rejected and rejected[0]==p=='antigravity':
                     from .evidence import model_table
-                    names=sorted({v for k,v in model_table()['antigravity'].items() if k!='prefix'})
+                    names=sorted({v for k,v in model_table()['antigravity'].items() if k!='prefix'},key=len,reverse=True)
                     family=next((n for n in names if '-'+n+'-' in rejected[1]),rejected[1])
                     for k,v in entry['models'].items():
                         if '-'+family+'-' in k:v['restriction']=family+' rejected, no substitution'

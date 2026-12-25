@@ -215,7 +215,7 @@ def main():
     x.add_argument('--budget',type=int,default=16000)
     x.add_argument('--mode',default='auto')
     for opt in ('task','request','stream','supersedes','destination'):x.add_argument('--'+opt,default='')
-    sub.add_parser('models').add_argument('--refresh',action='store_true')
+    m=sub.add_parser('models');m.add_argument('--refresh',action='store_true');m.add_argument('--text',action='store_true')
     route_cmd=sub.add_parser('route')
     route_cmd.add_argument('--task',required=True)
     route_cmd.add_argument('--caller',choices=PROVIDERS,default='codex')
@@ -309,7 +309,15 @@ def main():
     elif cmd=='learn':
         from . import learning
         out=learning.command(Store(),args.root,args.action,args.caller,args.task,args.evidence,args.source,args.id)
-    elif cmd=='models':out=registry.read(refresh=args.refresh)
+    elif cmd=='models':
+        out={p:v|dict(uses=routing.picks(v,p)) for p,v in registry.read(refresh=args.refresh).items()}
+        if sys.stdout.isatty() or args.text:
+            for p,v in out.items():
+                print({'codex':'Codex','claude':'Claude','antigravity':'Gemini'}[p]+(f"   (program {v['version']})" if v.get('version') else ''))
+                if v.get('error'):print('  '+clean(v['error'],200))
+                else:
+                    for k,label in (('complex','hard work'),('bounded','everyday'),('reading','reading')):print(f"  {label:10} {v['uses'][k] or 'none available'}")
+            print('\nThe newest of each kind that your installed programs offer. Looked up every six hours, or now: peerless models --refresh');return
     elif cmd=='route':
         routing.check_task(args.task)
         choice=planner.classify(args.task,args.caller,args.mode)

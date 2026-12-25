@@ -38,13 +38,15 @@ DEFAULT_TARGETS=dict(quick='medium',standard='medium',deep='high',council='high'
 # Model tiers come from data/models.json (+ <install>/models.json overrides); nothing is hard-coded here.
 from .evidence import model_table
 _T=model_table()
-def _claude(alias):return re.compile(r'claude-'+re.escape(alias)+r'-[0-9]+(?:-[0-9]+)*')
-ASTRA=_T['codex']['complex']
+def _claude(alias):return re.compile(re.escape(alias) if alias.startswith('claude-') else r'claude-'+re.escape(alias)+r'-[0-9]+(?:-[0-9]+)*')
 OPUS=_claude(_T['claude']['complex'])
 FABLE=_claude(_T['claude']['math'])
 MATH_ALIAS=_T['claude']['math']
-GEMINI_PREFIX=_T['antigravity']['prefix']+'-'
-NEON=re.compile(re.escape(GEMINI_PREFIX)+re.escape(_T['antigravity']['complex'])+r'-(low|medium|high|xhigh)')
+GEMINI_PREFIX=_T['antigravity']['prefix']
+VERSION=r'(?:-(\d+(?:[.-]\d+)*))?'
+def number(text):return tuple(int(x) for x in re.findall(r'\d+',text or '') if len(x)<5)          # a date in a name is not a version
+def _codex(name):return re.compile(re.escape(name) if '-' in name else r'gpt-(\d+(?:\.\d+)*)-'+re.escape(name))
+def _gemini(name):return re.compile((re.escape(name)+'()' if name.startswith('gemini-') else re.escape(GEMINI_PREFIX)+VERSION+'-'+re.escape(name))+r'-(low|medium|high|xhigh)')
 MATH=re.compile(r'\b(?:prove|derive|establish|bound|verify|demonstrate|evaluate|derive a proof of|analyze|show that|construct|justify|proof of|prove or disprove)\b.{0,320}\b(?:estimator|unbiased(?:ness)?|convergence|asymptotic\w*|theorem|martingale|concentration|probabilit\w*|inequality|invariance|integrability|consistency of|statistical (?:test|dependence)|dependence|covariance|variance bound|likelihood|confidence interval|distribution|eigenvalue\w*|positive definite|convexity|continuity|differentiability|sample complexity|tail bound|central limit|lemma|almost surely|uniformly|compactness|stochastic|hypothesis test|finite.sample)\b',re.I|re.S)
 NONMATH=re.compile(r'\b(?:implement\w*|code|coding|script|refactor\w*|API|UI|architecture|function|bug|debug\w*|story|storyboard|creative|poem|essay|narrat\w*|rewrite|dialogue|novel|spreadsheet|dashboard|frontend|backend|class|module|deploy\w*|repository|Python|JavaScript|formatting|SQL|typescript|song|copywriting|blog|fiction|joke|video|screenplay|unit tests?)\b|\w+\.(?:py|js|ts|rs|java|go|cpp)\b|```',re.I)
 TRIVIAL=re.compile(r'\b(?:simple arithmetic|elementary arithmetic|coin flip|fair dice|single die|single coin|one roll|basic arithmetic)\b',re.I)
@@ -89,14 +91,15 @@ TIERS=('reading','bounded','complex')
 CODEX={k:_T['codex'][k] for k in TIERS}
 CLAUDE={k:(_T['claude'][k],_claude(_T['claude'][k])) for k in TIERS}
 GEMINI={k:_T['antigravity'][k] for k in TIERS}
-GEMINI_SELECTION=re.compile(re.escape(GEMINI_PREFIX)+'(?:'+'|'.join(sorted({re.escape(x) for x in GEMINI.values()}))+r')-(?:low|medium|high|xhigh)')
+GEMINI_ELSE={k:_T['antigravity'].get(k+'_else') for k in TIERS}
+GEMINI_NAMES=list(dict.fromkeys(x for x in (*GEMINI.values(),*GEMINI_ELSE.values()) if x))
 
 def check_overrides(models,efforts,task):
     overrides(models);overrides(efforts)
     for value in efforts.values():safe_level(value)
     for p,name in models.items():
-        if p=='codex' and name not in CODEX.values():raise Refused(f'unsupported Codex preference: {name}. Peerless uses '+', '.join(dict.fromkeys(CODEX.values()))+'. To use another one, name it in ~/.peerless/models.json')
-        if p=='antigravity' and not GEMINI_SELECTION.fullmatch(name):raise Refused(f'invalid Gemini selection: {name}. Peerless uses '+', '.join(f'{GEMINI_PREFIX}{x}' for x in dict.fromkeys(GEMINI.values()))+' with -low, -medium, -high or -xhigh. To use another one, name it in ~/.peerless/models.json')
+        if p=='codex' and not any(_codex(x).fullmatch(name) for x in CODEX.values()):raise Refused(f'unsupported Codex preference: {name}. Peerless uses '+', '.join(dict.fromkeys(CODEX.values()))+'. To use another one, name it in ~/.peerless/models.json')
+        if p=='antigravity' and not any(_gemini(x).fullmatch(name) for x in GEMINI_NAMES):raise Refused(f'invalid Gemini selection: {name}. Peerless uses '+', '.join(GEMINI_NAMES)+' with -low, -medium, -high or -xhigh. To use another one, name it in ~/.peerless/models.json')
         if p=='claude' and not (any(x.fullmatch(name) for _,x in CLAUDE.values()) or FABLE.fullmatch(name) and difficult(task)):raise Refused(f'disallowed Claude selection: {name}. Peerless uses '+', '.join(dict.fromkeys(a for a,_ in CLAUDE.values()))+'. To use another one, name it in ~/.peerless/models.json')
 
 def work(mode,task,tier=None):
@@ -127,24 +130,46 @@ def resolve(p,entry,model,limit):
     if not choices:raise Refused('no proven effort at or below target')
     return dict(model=model,effort=choices[-1])
 
+def newest(entry,pattern):
+    """The highest version of a family that can be used. A blocked one only when there is no other, so that its reason is shown."""
+    found=[(not v.get('restriction'),number(k),k) for k,v in entry['models'].items() if pattern.fullmatch(k) and not v.get('hidden')]
+    return max(found)[2] if found else None
+
 def family(entry,pattern,alias):
-    names=[k for k,v in entry['models'].items() if pattern.fullmatch(k) and alias in v.get('aliases',[]) and not v.get('hidden')]
-    if len(names)!=1:raise Refused(alias+' unavailable or ambiguous in authenticated picker')
-    return names[0]
+    name=newest(entry,pattern)
+    if not name:raise Refused(alias+' unavailable in authenticated picker')
+    return name
+
+def codex(entry,tier):
+    name=newest(entry,_codex(CODEX[tier]))
+    if tier=='complex' and '-' not in CODEX[tier]:
+        # A new family: only when Codex itself calls it its most capable one, and it is not older than ours.
+        top=[(number(k),k) for k,v in entry['models'].items() if v.get('top') and not v.get('hidden') and not v.get('restriction') and re.fullmatch(r'gpt-\d[\w.-]*',k)]
+        if top and (not name or entry['models'][name].get('restriction') or max(top)[0]>number(name) or max(top)[0]==number(name) and not entry['models'][name].get('top')):name=max(top)[1]
+    if not name:raise Refused(CODEX[tier]+' absent from authenticated catalog')
+    return name
 
 def gemini(entry,limit,tier):
-    name=GEMINI[tier]
-    variants={}
-    for model,v in entry['models'].items():
-        if not model.startswith(GEMINI_PREFIX+name+'-') or v.get('hidden'):continue
-        if v.get('restriction'):raise Refused(v['restriction'])
-        suffix=model.rsplit('-',1)[1]
-        if suffix not in SAFE:continue          # a variant this version does not know
-        if v['efforts']!=[suffix] or suffix in variants:raise Refused(name+' ambiguous or incompatible')
-        variants[suffix]=model
-    for level in reversed(SAFE[:SAFE.index(safe_level(limit))+1]):
-        if level in variants:return variants[level]
-    raise Refused(name+' unavailable within target, no substitution')
+    levels=SAFE[:SAFE.index(safe_level(limit))+1];reason=''
+    for name in (GEMINI[tier],GEMINI_ELSE[tier]):
+        if not name:continue
+        pattern=_gemini(name);found=[]
+        for model,v in entry['models'].items():
+            m=pattern.fullmatch(model)
+            if not m or v.get('hidden'):continue
+            if v.get('restriction'):reason=reason or v['restriction'];continue
+            if v['efforts']!=[m[2]]:reason=reason or name+' ambiguous or incompatible';continue
+            if m[2] in levels:found.append((number(m[1]),levels.index(m[2]),model))
+        if found:return max(found)[2]
+    raise Refused(reason or GEMINI[tier]+' unavailable within target')
+
+def picks(entry,p):
+    """What would be used for hard, everyday and reading work right now."""
+    out={}
+    for tier in reversed(TIERS):
+        try:out[tier]=gemini(entry,'high' if tier=='complex' else 'medium',tier) if p=='antigravity' else codex(entry,tier) if p=='codex' else family(entry,CLAUDE[tier][1],CLAUDE[tier][0])
+        except Refused:out[tier]=None
+    return out
 
 def choose(p,mode,entry,policy,models,efforts,force_fallback=False,*,task='',phase='independent',disputed=False,math=False,tier=None):
     tier=work(mode,task,tier)
@@ -164,7 +189,7 @@ def choose(p,mode,entry,policy,models,efforts,force_fallback=False,*,task='',pha
                 if explicit not in entry['models']:raise Refused('undiscovered model')
                 limit=lower(limit,explicit.rsplit('-',1)[-1])
             model=gemini(entry,limit,tier)
-        elif p=='codex':model=CODEX[tier]
+        elif p=='codex':model=codex(entry,tier)
         elif math:
             if not difficult(task):raise Refused('isolated difficult math required')
             try:
@@ -199,7 +224,7 @@ def enforce(p,model,effort,entry,task,limit,policy,tier='complex',fallback=False
         alias,pattern=CLAUDE[tier]
         if tier=='complex' and difficult(task) and not fallback:alias,pattern=MATH_ALIAS,FABLE
         expected=family(entry,pattern,alias)
-    elif p=='codex':expected=CODEX[tier]
+    elif p=='codex':expected=codex(entry,tier)
     else:raise Refused('unknown provider')
     if model!=expected:raise Refused('model incompatible with work tier')
     if resolve(p,entry,model,effort)['effort']!=effort:raise Refused('model and effort incompatible')

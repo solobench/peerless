@@ -158,9 +158,18 @@ def binary(p):
     if override:return P(override).expanduser()
     folder=os.environ.get('PEERLESS_BIN_DIR') or config().get('bin_dir')
     if folder:return P(folder).expanduser()/NAMES[p]
-    for d in search_dirs():
-        if runnable(d/NAMES[p]):return d/NAMES[p]
-    return HOME/'.local/bin'/NAMES[p]
+    here=next((d/NAMES[p] for d in search_dirs() if runnable(d/NAMES[p])),None)
+    return (newer_claude(here) if p=='claude' else None) or here or HOME/'.local/bin'/NAMES[p]
+def newer_claude(here):
+    """The Claude app brings its own Claude Code and keeps it up to date. An older one in Terminal does not know the newest models."""
+    def number(text):return tuple(map(int,text.split('.'))) if re.fullmatch(r'\d+\.\d+\.\d+',text) else ()
+    base=HOME/'Library/Application Support/Claude/claude-code'
+    found=[(number(f.relative_to(base).parts[0]),str(f)) for pattern in ('*/claude.app/Contents/MacOS/claude','*/*/claude.app/Contents/MacOS/claude') for f in base.glob(pattern) if runnable(f)]
+    best=max((x for x in found if x[0]),default=None)
+    if not best:return None
+    if not here:return P(best[1])
+    says=re.search(r'/claude/versions/(?:bundles/)?(\d+\.\d+\.\d+)(?=[@/]|$)',str(here.resolve()));mine=number(says[1]) if says else ()          # another kind of install does not say, and is left as it is
+    return P(best[1]) if mine and best[0]>mine else None
 def script_runtime(link,exe):
     """For script CLIs (npm installs): the interpreter to allow, the package folder to allow, PATH dirs.
 

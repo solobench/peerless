@@ -7,15 +7,19 @@ from peerless.evidence import Refused,config,pack,PROVIDERS
 PROOF='Prove that the sample mean is an unbiased estimator of the population mean under dependence.'
 def catalog():
     result={p:dict(version='fixture',models={}) for p in PROVIDERS}
-    for m in routing.CODEX.values():result['codex']['models'][m]=dict(id=m,efforts=list(routing.SAFE))
+    for m in ('gpt-6-luna','gpt-6.2-sol','gpt-6.3-astra'):result['codex']['models'][m]=dict(id=m,efforts=list(routing.SAFE))
     for alias,version in [('opus','5-5'),('sonnet','5-5'),('haiku','5-5'),('fable','5-2')]:
         m='claude-'+alias+'-'+version
         result['claude']['models'][m]=dict(id=m,efforts=list(routing.SAFE),aliases=[alias])
-    for family in ['neon','hydrogen']:
+    for family in ['carbon','neon','hydrogen']:
         for level in routing.SAFE:
             m='gemini-4-'+family+'-'+level
             result['antigravity']['models'][m]=dict(id=m,efforts=[level])
     return result
+
+def chosen(entries=None):
+    """The models that would really be sent. The settings file only says 'newest', which is never a model name."""
+    return {p:routing.picks(v,p)['complex'] for p,v in (entries or catalog()).items()}
 
 class Adaptive(unittest.TestCase):
     def setUp(self):
@@ -99,7 +103,7 @@ class Adaptive(unittest.TestCase):
         j=self.review('Ask both for a review')
         self.assertEqual(j['state'],'partial');self.assertEqual([x[0] for x in self.sent],['claude'])
     def test_levels(self):
-        e=self.catalog['codex'];m=routing.ASTRA
+        e=self.catalog['codex'];m='gpt-6.3-astra'
         e['models'][m]['efforts']=['high','max']
         self.assertEqual(routing.resolve('codex',e,m,'xhigh')['effort'],'high')
         e['models'][m]['efforts']=['high','mystery']
@@ -131,7 +135,7 @@ class Adaptive(unittest.TestCase):
         j=self.review('Review code',peer='claude',adapter=fail)
         self.assertEqual(len(j['calls']),2);self.assertEqual(self.sent[-2][2:4],self.sent[-1][2:4])
     def test_contradictory_metadata(self):
-        meta=dict(requested_model=routing.ASTRA,requested_effort='high')
+        meta=dict(requested_model='gpt-6.3-astra',requested_effort='high')
         peers.metadata('codex',[dict(type='item.completed',model='fiction',reasoning_effort='max')],meta)
         self.assertNotIn('identity_conflict',meta)
         peers.metadata('codex',[dict(type='turn.completed',reasoning_effort='max')],meta)
@@ -159,18 +163,18 @@ class Adaptive(unittest.TestCase):
     def test_concurrent_reservations(self):
         table=meter.settings();table['limits']['codex']['day'][0]=1
         def attempt(i):
-            try:return meter.reserve(self.s,str(i),str(i),'codex',routing.ASTRA,500,200,table)
+            try:return meter.reserve(self.s,str(i),str(i),'codex','gpt-6.3-astra',500,200,table)
             except Refused:return None
         with concurrent.futures.ThreadPoolExecutor(4) as pool:rows=list(filter(None,pool.map(attempt,range(4))))
         self.assertEqual(len(rows),1)
-        r=meter.reconcile(self.s,rows[0],'codex',routing.ASTRA,dict(status='timeout'),table)
+        r=meter.reconcile(self.s,rows[0],'codex','gpt-6.3-astra',dict(status='timeout'),table)
         self.assertEqual(r['state'],'uncertain');self.assertIsNone(r['estimated_credits'])
-        with self.assertRaises(Refused):meter.reconcile(self.s,rows[0],'codex',routing.ASTRA,{},table)
+        with self.assertRaises(Refused):meter.reconcile(self.s,rows[0],'codex','gpt-6.3-astra',{},table)
         self.assertIsNone(attempt(5))
     def test_rates_and_unknown(self):
         cfg=meter.settings();price=lambda m,i,o:meter.price(cfg,'codex',m,i,0,o)
-        self.assertEqual(price(routing.ASTRA,16000,1500),4.7)
-        self.assertAlmostEqual(price(routing.ASTRA,4000,1500)+price('gpt-6-luna',16000,600),2.3475)
+        self.assertEqual(price('gpt-6.3-astra',16000,1500),4.7)
+        self.assertAlmostEqual(price('gpt-6.3-astra',4000,1500)+price('gpt-6-luna',16000,600),2.3475)
         self.assertIsNone(meter.price(cfg,'claude','claude-opus-5-5',200,30,50))
         self.assertEqual(meter.tokens('codex',dict(input_tokens=100,cached_input_tokens=20,output_tokens=10,reasoning_output_tokens=3))['uncached'],80)
     def test_citation_validation(self):

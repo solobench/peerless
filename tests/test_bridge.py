@@ -145,11 +145,12 @@ class Bridge(unittest.TestCase):
         self.assertEqual(f.read_text(),'model = "test"\n')
         self.assertFalse((h/'.peerless/current').exists())
     def test_termination(self):
+        from test_adaptive import chosen
         for cancelled in (False,True):
             args=(['/bin/sleep','12'],{'PATH':'/usr/bin:/bin'},self.t,'test')
             pids=[]
             with patch.object(peers,'command',return_value=args),patch.object(peers,'login',return_value='subscription login'):
-                meta,_=peers.invoke('codex',dict(nonce='abc'),1,self.c|{'call_seconds':1},lambda:cancelled and bool(pids),self.s.state,lambda pid,_:pids.append(pid))
+                meta,_=peers.invoke('codex',dict(nonce='abc'),1,self.c|{'call_seconds':1,'models':chosen()},lambda:cancelled and bool(pids),self.s.state,lambda pid,_:pids.append(pid))
             self.assertIn('cancelled' if cancelled else 'timeout',meta['status'])
             with self.assertRaises(ProcessLookupError):os.kill(pids[0],0)
     def test_crash_and_lease(self):
@@ -232,13 +233,13 @@ class Bridge(unittest.TestCase):
         self.assertNotEqual(results[0]['job'],results[1]['job'])
         self.assertTrue(all(j['state']=='complete' for j in results))
     def test_no_content_in_args(self):
-        from test_adaptive import catalog
+        from test_adaptive import catalog, chosen
         from peerless import registry
         for p in PROVIDERS:
           with patch.object(registry,'read',return_value=catalog()):
               with tempfile.TemporaryDirectory() as td:
                   mark='DUMMY-REQUEST-TEXT'
-                  args,env,work,msg=peers.command(p,self.c,P(td).resolve(),mark)
+                  args,env,work,msg=peers.command(p,self.c|{'models':chosen()},P(td).resolve(),mark)
                   self.assertNotIn(mark,pack([args,env]))
                   self.assertIn(mark,msg)
                   self.assertEqual(env['PEERLESS_CHILD'],'1')

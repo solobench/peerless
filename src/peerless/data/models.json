@@ -1,7 +1,7 @@
 {
-  "_comment": "Model tiers per assistant. Override any value in ~/.peerless/models.json (same shape, only the keys you change) when a provider renames its models.",
-  "codex": {"reading": "gpt-6-luna", "bounded": "gpt-6.2-sol", "complex": "gpt-6.3-astra"},
+  "_comment": "Families, not versions: the newest version your assistant offers is used. Override any value in ~/.peerless/models.json (same shape, only the keys you change). A full name such as gpt-6.2-sol keeps that one version. The _else family is used when the first one is not on your plan.",
+  "codex": {"reading": "luna", "bounded": "sol", "complex": "astra"},
   "claude": {"reading": "haiku", "bounded": "sonnet", "complex": "opus", "math": "fable"},
-  "antigravity": {"prefix": "gemini-4", "reading": "hydrogen", "bounded": "neon", "complex": "neon"},
-  "config_defaults": {"codex": "gpt-6.3-astra", "claude": "claude-opus-5-5", "antigravity": "gemini-4-neon-high"}
+  "antigravity": {"prefix": "gemini", "reading": "helium", "reading_else": "hydrogen", "bounded": "neon", "complex": "carbon", "complex_else": "neon"},
+  "config_defaults": {"codex": "newest", "claude": "newest", "antigravity": "newest"}
 }

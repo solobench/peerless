@@ -125,7 +125,10 @@ class Kit(unittest.TestCase):
     def test_worker_controls(self):
       with patch.object(registry,'read',return_value=catalog()):
         for p in PROVIDERS:
+              from test_adaptive import chosen
               c=config();d=self.d/p;d.mkdir()
+              with self.assertRaises(Refused):peers.command(p,c,d,'harmless')          # 'newest' is a setting, not a model
+              c['models']=chosen()
               args,env,_,_=peers.command(p,c,d,'harmless')
               self.assertEqual(env['PEERLESS_CHILD'],'1')
               if p=='codex':

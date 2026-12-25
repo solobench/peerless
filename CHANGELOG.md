@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.2.0
+
+**The newest models, without waiting for a Peerless update.** The versions of the Codex and Gemini models were written into Peerless. Now it asks each program what it offers and uses the newest of each kind.
+
+- `peerless models` shows in plain words which model would be used for hard work, everyday work and reading.
+- If the Claude app has a newer Claude Code than the one in Terminal, Peerless uses the newer one, so new Claude models are found.
+- Hard work now goes to Gemini Carbon, which Google calls its strongest, when your plan has it. It uses more of your Gemini allowance than Neon. To stay with Neon, put `{"antigravity": {"complex": "neon"}}` in `~/.peerless/models.json`.
+- Models that are hidden, retired or need extra credits are never chosen.
+- An exact name in `~/.peerless/models.json` still wins.
+
 ## 6.1.1
 
 **Updating from 6.0 works again.** The update to 6.1.0 stopped with "peerless name collision" when Antigravity (Gemini) was connected. The older version stayed in place and working. New installs were not affected.

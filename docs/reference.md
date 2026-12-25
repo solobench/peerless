@@ -22,7 +22,7 @@ In an assistant, name the files: "Ask both to check `src/view.tsx` and `out/prev
 | Normal review | medium | Sonnet | Neon |
 | Request that reads as high-impact | large | Opus | Neon |
 
-Peerless reads the list of models from the installed programs and chooses the newest of each size. `peerless models` shows it. For one review you can pick one of these with `--model codex=ID` and `--effort codex=high`. To use a model that is not in this table, put its name in `~/.peerless/models.json`. The strongest effort is extra high. Peerless never switches to a paid interface on its own.
+No model version is written into Peerless. It asks each installed program what it offers and uses the newest of each kind: the strongest kind for hard work, a middle one for everyday work and a light one for reading. `peerless models` shows what would be used now. The list is read again every six hours, when a program was updated, or with `peerless models --refresh`. If the Claude app on this Mac has a newer Claude Code than the one in Terminal, Peerless uses the newer one. For one review you can pick one of these with `--model codex=ID` and `--effort codex=high`. To keep one version, or to use another kind, name it in `~/.peerless/models.json`, for example `{"antigravity": {"complex": "neon"}}`. The strongest effort is extra high. Peerless never switches to a paid interface on its own.
 
 ## Settings
 
