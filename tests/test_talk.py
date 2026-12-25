@@ -3,7 +3,7 @@ import json, os, subprocess, sys, time, unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from peerless import demo, engine, evidence, peers, registry, talk
+from peerless import demo, engine, evidence, peers, registry, routing, talk
 from peerless.evidence import Refused
 
 
@@ -33,6 +33,17 @@ class Talk(unittest.TestCase):
         first = [s for s in self.sent if s[1] == 1]; second = [s for s in self.sent if s[1] == 2]; self.assertEqual((len(first), len(second)), (2, 2))
         self.assertTrue(all('<other_answers>\n' not in s[2] for s in first)); g = next(s[2] for s in second if s[0] == 'antigravity'); self.assertIn('line 50 is wrong', g); self.assertIn('value_49 = 49', g); self.assertNotIn('value_300', g)          # the second round carries the cited lines, not the file
         self.assertLess(len(g), len(first[0][2]) / 2)
+
+    def test_only_hard_questions_get_the_best_models(self):
+        for q in ('Is this architecture right?', 'What is the root cause of this crash?', 'Why does this sometimes fail?', 'Which approach is better, a queue or a lock?', 'Is there a security problem here?', 'Where is the security hole?', 'What is a good architecture for this?', 'What is a safe migration?', 'What is a race condition doing in my queue code?', 'Use the best model: is 7 prime?', 'What is a mutex? Think hard.'): self.assertTrue(talk.hard(q), q)
+        for q in ('What is a race condition? One short sentence.', "What's a deadlock?", 'What does ACID mean?', 'Is this name clear?', 'Is it right?', ''): self.assertFalse(talk.hard(q), q)
+        self.assertTrue(talk.hard('What is a race condition here?', ['a.py'])); self.assertTrue(talk.hard('And the second one?', before=True)); self.assertFalse(talk.hard('And the second one?')); self.assertFalse(talk.hard('What is a queue?', before=True))
+        sent = []; real = routing.enforce
+        def note(p, model, effort, *a, **k): sent.append((p, model, effort)); return real(p, model, effort, *a, **k)
+        with patch.object(routing, 'enforce', note):
+            self.go('Is this name clear?'); easy = set(sent); sent.clear(); r = self.go('Is this architecture right?'); top = set(sent); sent.clear(); self.go('And the second part?', id=r['conversation']); more = set(sent)
+        best = routing.picks(registry.simulated()['codex'], 'codex')['complex'], routing.picks(registry.simulated()['antigravity'], 'antigravity')['complex']; self.assertEqual({m for _, m, _ in top}, set(best)); self.assertEqual({e for *_, e in top}, {'high'}); self.assertEqual(more, top)
+        self.assertFalse({m for _, m, _ in easy} & set(best)); self.assertEqual({e for *_, e in easy}, {'medium'})
 
     def test_nobody_pays_for_a_discussion_without_a_difference(self):
         self.replies = {(p, 1): dict(answer='No.', verdict='no') for p in ('codex', 'antigravity')}; r = self.go(discuss=True); self.assertEqual((len(self.sent), len(r['answers'])), (2, 2)); self.assertIn('same answer (no)', r['skipped'])

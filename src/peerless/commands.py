@@ -30,7 +30,7 @@ def host():
 def seats(args):
     """(coordinator, reviewers). The coordinator's provider never reviews, so the author should be the coordinator."""
     chosen = who(args.reviewers) if getattr(args, 'reviewers', '') else preferences()['reviewers']; author = who(args.author)[0] if getattr(args, 'author', '') else host() or preferences()['author']
-    if author and author in chosen: raise Refused(f'{decision.name(author)} wrote or coordinates this change, so it cannot also be the independent reviewer. If another assistant wrote it: --author NAME')
+    if author and author in chosen: raise Refused(f'{decision.name(author)} wrote or coordinates this change, so it cannot also be the independent reviewer. If another assistant wrote it: --author NAME' if hasattr(args, 'author') else f'You are inside {decision.name(author)}, so ask one of the others. To ask {decision.name(author)} itself, run this in Terminal')
     caller = author or next(p for p in ('claude', 'codex', 'antigravity') if p not in chosen)
     others = [p for p in PROVIDERS if p != caller]; args.away = {}
     if not chosen:

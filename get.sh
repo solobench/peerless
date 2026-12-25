@@ -12,7 +12,7 @@
 # No administrator rights. A script that arrives cut off runs nothing.
 set -eu
 
-VERSION=6.2.1
+VERSION=6.2.2
 # The sums of the two files, written here after they were built. A changed release page alone is then not enough.
 SUM_arm64=311a9bd23fbf6d1e0ea49c85ab9cbe5076f79337fc1d5df39bf424662f98b50b
 SUM_x86_64=7b10c5da3c8e52d4f6463e807b0141d201ea0230fc984be79bc02d40762bd779

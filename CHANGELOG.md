@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.2.2
+
+**Hard questions go to the best models.** `peerless talk` sent every question to the everyday models, however hard it was. Now the question decides. Architecture, security, root causes, tricky bugs and similar topics go to the strongest model of each assistant. Simple questions stay on the everyday ones and cost less.
+
+- Peerless says so before it sends. A follow-up in a hard conversation stays with the best models.
+- To get them for any question, write "use the best model" in it.
+- Asking Claude from inside Claude now says plainly what to do. The old message named an option that does not exist here.
+
 ## 6.2.1
 
 **A slow first start no longer looks like a missing program.** On a busy Mac the first start of Claude Code took 15 seconds. Peerless waited 6, and said once that Claude was missing. Now it waits up to 30 seconds, for all three programs. If that is not enough, it says that the program did not answer in time.

@@ -171,18 +171,31 @@ def prepare(store, root, caller, text, to='', files=(), id='', discuss=False, re
     if discuss: peers = [p for p in PROVIDERS if p != caller]
     specs = list(files) or named(root, c, text); found, size, hidden = gather(root, c, specs)
     if read and not found: raise Refused('name the files to read')
-    seen = {f['path'] for f in found}; old = around(root, c, [p for m in (t or {}).get('messages', []) for p in m.get('places', []) if p['path'] not in seen][-8:]) if t else []
-    return dict(root=root, project=project, talk=t, text=text, peers=peers, files=[s for s in dict.fromkeys(specs)], material=found, again=old, file_tokens=size, hidden=hidden, discuss=discuss, read=read,
+    difficult = not read and hard(text, specs, bool(t and t.get('hard'))); seen = {f['path'] for f in found}; old = around(root, c, [p for m in (t or {}).get('messages', []) for p in m.get('places', []) if p['path'] not in seen][-8:]) if t else []
+    return dict(root=root, project=project, talk=t, text=text, peers=peers, files=[s for s in dict.fromkeys(specs)], material=found, again=old, file_tokens=size, hidden=hidden, discuss=discuss, read=read, hard=difficult,
                 size=tokens(prompt(dict(question=text, material=found + old, earlier=short(t['messages']) if t else [], read=read, nonce='0' * 16))))
+
+
+HARD = re.compile(r"\b(?:trade-?offs?|system design|design (?:decision|choice|review)|(?:which|what|best|right) (?:design|approach|architecture)|security|vulnerab\w*|exploit\w*|attack\w*|concurren\w*|thread[- ]safe\w*|deadlocks?|memory leaks?|data (?:loss|corruption)|migrat\w*|intermittent\w*|flaky|sometimes (?:fails?|crash\w*|hangs?)|scal(?:e|es|ing|ability)|algorithm\w*|prove|proof)\b", re.I)
+BEST = re.compile(r"\b(?:best|strongest|smartest|most capable) models?\b|\bthink (?:very )?(?:hard|carefully|deeply)\b|\bhard question\b", re.I)
+PLAIN = re.compile(r"\s*(?:what(?:'s| is) an? (?!good|better|safe|right|secure)[\w-]+(?: [\w-]+)?\s*[?.]|what does [\w -]{1,40} (?:mean|stand for)\b|define )", re.I)
+
+
+def hard(text, files=(), before=False):
+    """Whether the best models should answer. Asked for: always. A short definition without files: never. Else the topic decides, and a hard conversation stays hard."""
+    from . import routing
+    if BEST.search(text): return True
+    if PLAIN.match(text) and len(text) < 120 and not files: return False
+    return bool(before or HARD.search(text) or routing.DEEP.search(text) or routing.COUNCIL.search(text) or routing.math_part(text))
 
 
 def start(store, caller, d):
     t = d['talk'] or dict(id='T-' + uuid.uuid4().hex[:8], created=time.time(), caller=caller, peers=[], messages=[]); before = json.loads(json.dumps(t))
-    t.update(updated=time.time(), peers=d['peers']); t['messages'].append(dict(who=caller, text=d['text'], files=d['files'], time=time.time())); save(store, d['project'], t)
+    t.update(updated=time.time(), peers=d['peers'], hard=bool(d['hard'] or t.get('hard'))); t['messages'].append(dict(who=caller, text=d['text'], files=d['files'], time=time.time())); save(store, d['project'], t)
     both = len(d['peers']) > 1
     try:
         q = store.start(d['root'], caller, f"Answer one question in conversation {t['id']}", '', 'talk', d['peers'][0] if len(d['peers']) == 1 else '', mode='quick' if not d['discuss'] else 'auto', participation='both' if both else 'single', memory='none', blind=True,
-                         launch=False, subject=dict(kind='talk', id=t['id'], at=len(t['messages']) - 1, files=d['files'], discuss=d['discuss'], read=d['read'], file_tokens=d['file_tokens']))
+                         launch=False, subject=dict(kind='talk', id=t['id'], at=len(t['messages']) - 1, files=d['files'], discuss=d['discuss'], read=d['read'], hard=d['hard'], file_tokens=d['file_tokens']))
         t['job'] = q['job']; save(store, d['project'], t); store.spawn(d['root'], caller, q['job'], q['owner'])
     except BaseException:
         if before['messages']: save(store, d['project'], before)
@@ -318,7 +331,7 @@ def handle(args, store, root, emit, seats, confirm):
     if not to and id: to = ','.join(load(store, project, id)['peers'])
     d = prepare(store, root, caller, args.text, to, args.files, id, args.discuss, args.read); whom = ' and '.join(name(p) for p in d['peers'])
     if args.read and d['file_tokens'] < SMALL: emit(args, dict(state='not sent', calls=0), f"Not worth it: these files are only about {d['file_tokens']:,} tokens. Reading them directly costs less. Nothing was sent."); return 0
-    told = f"{whom} would get your question{', ' + ', '.join(d['files']) if d['files'] else ', no files'}{' and lines cited earlier' if d['again'] else ''}: about {d['size']:,} tokens{' each' if len(d['peers']) > 1 else ''}. " + ' '.join(f"{name(p)}'s own program adds roughly {ADDS[p]:,}." if p in ADDS else f"{name(p)}'s own program adds more." for p in d['peers']) + (' If their answers differ, they read each other once.' if d['discuss'] else '') + (f" {d['hidden']} line(s) that look private are hidden." if d['hidden'] else '')
+    told = f"{whom} would get your question{', ' + ', '.join(d['files']) if d['files'] else ', no files'}{' and lines cited earlier' if d['again'] else ''}: about {d['size']:,} tokens{' each' if len(d['peers']) > 1 else ''}. " + ' '.join(f"{name(p)}'s own program adds roughly {ADDS[p]:,}." if p in ADDS else f"{name(p)}'s own program adds more." for p in d['peers']) + (' If their answers differ, they read each other once.' if d['discuss'] else '') + (' It looks like a hard question, so the best models answer.' if d['hard'] else '') + (f" {d['hidden']} line(s) that look private are hidden." if d['hidden'] else '')
     if not args.yes and not confirm(told + '\nSend it? [y/N]'): emit(args, dict(state='not sent', calls=0, would=told), ('' if sys.stdin.isatty() and sys.stdout.isatty() else told + '\n') + 'Nothing was sent.' + ('' if sys.stdin.isatty() and sys.stdout.isatty() else ' To send it: add --yes')); return 0
     id, job = start(store, caller, d)
     try: s = wait(store, root, caller, job, 3700)

@@ -118,6 +118,7 @@ class Store:
         quant=str(root) in c['quant_roots']
         if recheck or fix:peer=''
         route=planner.classify(task,caller,mode,peer,debate,fix or recheck,quant,scope,participation)
+        if scope=='talk':route['tier']='complex' if subject.get('hard') else 'bounded'          # the task is only a label here, the question decides
         mode,why=route['mode'],route['mode_reason']
         debate=route['debate']
         wanted=route['peers']

@@ -19,6 +19,8 @@ The first asks both. They answer alone, then read each other once. When both alr
 
 `--files` takes whole files or parts, such as `app.py:10-80`. A file you name in the question is sent too. All files of one message can be about 45,000 tokens. Lines that look private are hidden, and files such as `.env` or files Git ignores are refused.
 
+**Which model answers.** Simple questions go to the everyday models. Hard ones, such as architecture, security or a tricky bug, go to the best model of each assistant. Peerless says so before it sends. Write "use the best model" in a question to get it every time.
+
 **What it saves.** A second assistant always uses tokens of its own. `--read` saves tokens for the assistant you work in, because the files never enter it. It does not make the total smaller: each message also carries what the other assistant's own program adds, in our test about 4,400 tokens for Codex and 12,600 for Gemini. Below about 3,000 tokens of files it refuses, because reading them directly costs less.
 
 An answer is an opinion, not a check. `peerless status` does not change because of it. Cited lines are looked up in your files before you see them, and lines the assistant was never shown are removed.
