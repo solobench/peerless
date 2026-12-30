@@ -108,7 +108,7 @@ def serve(caller):
         return go(s,root,caller,action,id,text,to,scope,connection_id)
     @scoped
     def talk(root:str,text:str='',to:str='',files:list[str]|None=None,id:str='',discuss:bool=False,read:bool=False)->dict:
-        """Ask another assistant in plain words and get its answer back. to: codex, claude, gemini or both. files: only what the question needs, a.py or a.py:10-80. discuss=true: both answer, then answer each other. read=true: one assistant reads long files for you and returns a short answer with the lines, so do not open them yourself first. id continues a conversation. No text: wait for the answer."""
+        """Ask another assistant in plain words and get its answer back. It starts new: no memory of other chats, no tools, it sees only text and files. Never ask what it did before, read HANDOFF.md and the Git history instead. to: codex, claude, gemini or both. files: only what the question needs, a.py or a.py:10-80. discuss=true: both answer, then answer each other. read=true: one assistant reads long files for you and returns a short answer with the lines, so do not open them yourself first. id continues a conversation. No text: wait for the answer."""
         from .talk import go
         return go(s,root,caller,text,to,files or [],id,discuss,read)
     @scoped

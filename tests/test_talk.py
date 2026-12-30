@@ -34,6 +34,31 @@ class Talk(unittest.TestCase):
         self.assertTrue(all('<other_answers>\n' not in s[2] for s in first)); g = next(s[2] for s in second if s[0] == 'antigravity'); self.assertIn('line 50 is wrong', g); self.assertIn('value_49 = 49', g); self.assertNotIn('value_300', g)          # the second round carries the cited lines, not the file
         self.assertLess(len(g), len(first[0][2]) / 2)
 
+    def test_nobody_is_asked_for_a_memory_it_cannot_have(self):
+        real = 'Claude, what have you completed so far, what is in progress or claimed, and exactly what must new agents leave undisturbed? Say if you lack the original session.'
+        asked = (real, 'What did you change yesterday?', 'Where did you stop?', 'Do you remember the plan?', 'Summarize your previous session.', 'What are you working on?', 'Continue where you left off.', 'Have you finished the parser?')
+        for q in asked:
+            with self.assertRaisesRegex(Refused, 'no tokens used.*HANDOFF.md'): self.go(q, files=[self.write('src/a.py', 'x = 1\n')])
+        self.assertFalse(self.sent)
+        for q in ('What would you change here?', 'What do these files say is finished?', 'Did the last session token expire?', 'What have we missed?', 'Do you agree?', 'What do you think of this work?', 'Does it finish what it started?', ''): self.assertFalse(talk.MEMORY.search(q), q)
+        self.write('HANDOFF.md', 'Finished: the parser. Do not touch: practice.\n'); r = self.go(real); self.assertIn('Finished: the parser', self.sent[0][2]); self.assertIn('no memory of other chats', self.sent[0][2]); self.assertIn('HANDOFF.md, last changed', r['also_sent'])
+        self.assertNotIn('also_sent', self.go('Is this name clear?')); self.assertNotIn('Finished: the parser', self.sent[-1][2])          # only when the question needs it
+        self.go('What did you do there?', id=r['conversation'])          # inside a conversation the earlier messages are there
+
+    def test_a_long_paragraph_is_not_hidden_and_a_private_one_still_is(self):
+        def para(n, end=''): return ('This check is fine. ' * 200)[:n - len(end) - 1] + '.' + end
+        for n in (1599, 1600, 1601, 3500):
+            for text in (evidence.scrub(talk.sentences(para(n))),): self.assertEqual(text[1], 0, n); self.assertNotIn('[redacted]', text[0])
+        key = 'sk-' + 'Ab3' * 12; self.assertEqual(evidence.scrub(talk.sentences(para(3000, ' The api_key = ' + key + '. Done.')))[0], '[redacted]')          # one private value hides the whole paragraph, as before
+        self.assertEqual(evidence.scrub(talk.sentences('x' * 1601))[0], '[redacted]'); self.assertEqual(talk.sentences('a. b'), 'a. b'); self.assertEqual(talk.sentences(''), '')
+        self.replies = {(p, 1): para(3000) for p in evidence.PROVIDERS}; r = self.go(para(3000)); self.assertTrue(all(len(a['text']) > 2900 for a in r['answers']), r)
+
+    def test_the_newest_answer_travels_whole(self):
+        long = ' '.join(f'Point {n}: the check on line {n} is fine.' for n in range(60)) + ' LASTLINE'; self.replies = {(p, 1): long for p in evidence.PROVIDERS}
+        r = self.go('Is it right?'); self.replies = {}; self.sent.clear(); self.go('Send the last line again', id=r['conversation']); self.assertIn('LASTLINE', self.sent[0][2])
+        self.sent.clear(); self.go('And now?', id=r['conversation']); self.assertNotIn('LASTLINE', self.sent[0][2]); self.assertIn('[the rest was cut]', self.sent[0][2])
+        for n in (talk.MESSAGE - 1, talk.MESSAGE, talk.MESSAGE + 1): self.assertEqual('cut]' in talk.short([dict(who='codex', text='a' * n, job='x'), dict(who='claude', text='q')])[0]['said'], n > talk.MESSAGE)
+
     def test_only_hard_questions_get_the_best_models(self):
         for q in ('Is this architecture right?', 'What is the root cause of this crash?', 'Why does this sometimes fail?', 'Which approach is better, a queue or a lock?', 'Is there a security problem here?', 'Where is the security hole?', 'What is a good architecture for this?', 'What is a safe migration?', 'What is a race condition doing in my queue code?', 'Use the best model: is 7 prime?', 'What is a mutex? Think hard.'): self.assertTrue(talk.hard(q), q)
         for q in ('What is a race condition? One short sentence.', "What's a deadlock?", 'What does ACID mean?', 'Is this name clear?', 'Is it right?', ''): self.assertFalse(talk.hard(q), q)

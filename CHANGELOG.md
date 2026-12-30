@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.2.3
+
+**No more questions to an assistant that cannot remember.** `peerless talk` starts a new Claude, Codex or Gemini each time. It does not know your other chats. Assistants were not told that, and kept asking "what have you done so far?", which used tokens for "I lack the original session".
+
+- Such a question now stops before it is sent, and says where the answer is: the Git history, or a note from the original chat.
+- If the folder has a `HANDOFF.md`, it is sent along with such a question, and Peerless says so and how old it is.
+- An answer or question written as one paragraph of more than 1,600 characters was hidden completely. Now it is shown. A paragraph with something private in it still stays hidden.
+- In a conversation, the newest answers now travel whole. Before, everything after 1,200 characters was cut without a word.
+
 ## 6.2.2
 
 **Hard questions go to the best models.** `peerless talk` sent every question to the everyday models, however hard it was. Now the question decides. Architecture, security, root causes, tricky bugs and similar topics go to the strongest model of each assistant. Simple questions stay on the everyday ones and cost less.
