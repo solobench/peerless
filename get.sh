@@ -14,8 +14,8 @@ set -eu
 
 VERSION=6.2.3
 # The sums of the two files, written here after they were built. A changed release page alone is then not enough.
-SUM_arm64=455a1718d3ac68f61eafacf63c85abfc60fdda1792e7d3f69529caee82a099d7
-SUM_x86_64=a1a474b65c014c552082b84edf8420fa07362aac3127e7a78f7980f3b68e34ea
+SUM_arm64=8d6a9c24c88ba154c2549144d73231b0834f4bd248a79757b577c4a32457d513
+SUM_x86_64=14a87d01446e59d74275aeb7be0ab8a5c72645b322e72d38e84cdf511d126aea
 FROM="${PEERLESS_FROM:-https://github.com/solobench/peerless/releases/download/v$VERSION}"          # another address is for tests
 
 stop() { printf '%s\n' "$*" >&2; exit 1; }
